@@ -236,6 +236,40 @@ html[dir="ltr"] .tb-gcard b,html[dir="ltr"] .tb-gcard .tb-gen{text-align:left}
 @media (max-width:520px){.tb-dropbtn{min-height:40px;padding:0 12px;font-size:14px}}
 
 </style>
+<!-- ===== TB-ORDER (multi-select ordering) — CSS BLOCK =====
+     Reusable: copy this <style> and the TBOrder <script> block that sits
+     just above the catalogue script into any other games list
+     (PS5 / offline / online).
+     The card must be a <button class="tb-gcard"> carrying data-tbo-id and
+     TBOrder.attach(card, {id, ar, en}) called after the card is built.
+     ===== -->
+<style>
+.tb-gcard{font:inherit;color:inherit;cursor:pointer;-webkit-appearance:none;appearance:none;align-items:stretch}
+.tb-gcard:focus-visible{outline:2px solid var(--g);outline-offset:2px}
+.tb-gcard .tb-gsel{display:inline-flex;align-items:center;gap:6px;margin-top:5px;min-height:22px;width:fit-content;font-size:12px;font-weight:700;color:#2fd45a}
+.tb-gcard .tb-gsel i{display:inline-flex;align-items:center;justify-content:center;flex:none;width:17px;height:17px;border-radius:5px;border:1.5px solid currentColor;font-style:normal;font-size:11px;line-height:1}
+.tb-gcard.is-picked{border-color:#2fd45a;box-shadow:0 0 0 2px rgba(47,212,90,.5),0 10px 26px rgba(47,212,90,.25)}
+.tb-gcard.is-picked .tb-gsel{color:#7dffa8}
+.tb-gcard.is-picked .tb-gsel i{background:#2fd45a;border-color:#2fd45a;color:#031008}
+.tb-gcard.is-picked .tb-gart::after{content:"\2713";position:absolute;top:8px;inset-inline-end:8px;z-index:2;display:grid;place-items:center;width:26px;height:26px;border-radius:50%;background:#2fd45a;color:#031008;font-size:15px;font-weight:900;box-shadow:0 2px 10px rgba(0,0,0,.55)}
+.tbo-bar{position:fixed;inset-inline:0;bottom:0;z-index:70;display:none;padding:10px 14px calc(10px + env(safe-area-inset-bottom,0px));background:rgba(7,17,42,.97);border-top:1px solid rgba(47,212,90,.45);box-shadow:0 -12px 30px rgba(0,0,0,.55);-webkit-backdrop-filter:blur(10px);backdrop-filter:blur(10px);font-family:'Changa','Tajawal',sans-serif}
+.tbo-bar.is-on{display:block}
+.tbo-in{display:flex;align-items:center;gap:10px;flex-wrap:wrap;max-width:1040px;margin:0 auto}
+.tbo-count{flex:1 1 150px;min-width:0;font-size:15px;font-weight:700;line-height:1.35;color:#eaf2ff}
+.tbo-acts{display:flex;align-items:center;gap:8px;flex:0 0 auto}
+.tbo-clear{min-height:44px;padding:0 16px;border-radius:999px;border:1px solid rgba(255,255,255,.28);background:transparent;color:#cfe0ff;font:inherit;font-family:'Changa','Tajawal',sans-serif;font-size:14px;font-weight:700;cursor:pointer;transition:border-color .2s,color .2s}
+.tbo-clear:hover{border-color:#ff3b3b;color:#ff9b9b}
+.tbo-go{display:inline-flex;align-items:center;justify-content:center;min-height:48px;padding:0 22px;border:0;border-radius:999px;background:linear-gradient(135deg,#2fd45a,#14a83d);color:#031008;font:inherit;font-family:'Changa','Tajawal',sans-serif;font-size:16px;font-weight:700;text-decoration:none;box-shadow:0 0 22px rgba(47,212,90,.45);cursor:pointer;transition:transform .15s,box-shadow .15s}
+.tbo-go:hover{transform:translateY(-1px);box-shadow:0 0 32px rgba(47,212,90,.65)}
+html.tbo-on .tb{padding-bottom:calc(40px + var(--tbo-h,86px))}
+@media (max-width:560px){
+  .tbo-in{gap:8px}
+  .tbo-count{flex:1 1 100%;font-size:14px}
+  .tbo-acts{flex:1 1 100%}
+  .tbo-go{flex:1 1 auto;padding:0 16px;font-size:15px}
+  .tbo-clear{padding:0 12px;font-size:13px}
+}
+</style>
 </head>
 <body>
 <div class="tb" id="top">
@@ -277,6 +311,143 @@ html[dir="ltr"] .tb-gcard b,html[dir="ltr"] .tb-gcard .tb-gen{text-align:left}
     <small>أسماء الألعاب علامات تجارية لأصحابها.</small>
   </footer>
 </div>
+<script>
+/* ===== TB-ORDER (multi-select ordering) — JS BLOCK =====
+   Self-contained: no dependency on the catalogue code above.
+   Public API:
+     TBOrder.attach(cardEl, {id, ar, en})  call after building each card
+     TBOrder.setLang('ar' | 'en')          call from the language switch
+     TBOrder.clear()                       empty the selection
+     TBOrder.count() / items() / message() / link()
+   Selection lives in memory only, so it survives paging, search, filters
+   and language changes.
+   ===== */
+window.TBOrder = (function () {
+  var WHATSAPP = '201017757803';       /* shop number */
+  var LANG = 'ar';
+  var picked = [];                     /* [{id, ar, en}] in the order picked */
+
+  var TXT = {
+    ar: { add: '\u0623\u0636\u0641 \u0644\u0644\u0637\u0644\u0628', added: '\u0645\u0636\u0627\u0641 \u0644\u0644\u0637\u0644\u0628', clear: '\u0645\u0633\u062d', go: '\u0627\u0637\u0644\u0628 \u0639\u0644\u0649 \u0648\u0627\u062a\u0633\u0627\u0628', label: '\u0637\u0644\u0628 \u0627\u0644\u0623\u0644\u0639\u0627\u0628 \u0627\u0644\u0645\u062e\u062a\u0627\u0631\u0629' },
+    en: { add: 'Add to order', added: 'Added to order', clear: 'Clear', go: 'Order on WhatsApp', label: 'Selected games order' }
+  };
+  function t() { return TXT[LANG === 'en' ? 'en' : 'ar']; }
+
+  function countText(n) {
+    if (LANG === 'en') return n + (n === 1 ? ' game selected' : ' games selected');
+    if (n === 1) return '\u0644\u0639\u0628\u0629 \u0648\u0627\u062d\u062f\u0629 \u0645\u062e\u062a\u0627\u0631\u0629';
+    if (n === 2) return '\u0644\u0639\u0628\u062a\u064a\u0646 \u0645\u062e\u062a\u0627\u0631\u062a\u064a\u0646';
+    if (n >= 3 && n <= 10) return n + ' \u0623\u0644\u0639\u0627\u0628 \u0645\u062e\u062a\u0627\u0631\u0629';
+    return n + ' \u0644\u0639\u0628\u0629 \u0645\u062e\u062a\u0627\u0631\u0629';
+  }
+
+  /* one line per game: Arabic name first, English name in brackets */
+  function message() {
+    return picked.map(function (it) {
+      if (it.ar && it.en) return it.ar + ' (' + it.en + ')';
+      return it.ar || it.en || '';
+    }).join('\n');
+  }
+  function link() {
+    return 'https://wa.me/' + WHATSAPP + '?text=' + encodeURIComponent(message());
+  }
+
+  function indexOf(id) {
+    for (var i = 0; i < picked.length; i++) if (picked[i].id === id) return i;
+    return -1;
+  }
+
+  var bar = null;
+  function ensureBar() {
+    if (bar && bar.parentNode) return bar;
+    bar = document.createElement('div');
+    bar.className = 'tbo-bar';
+    bar.id = 'tboBar';
+    bar.setAttribute('role', 'region');
+    bar.innerHTML = '<div class="tbo-in">'
+      + '<span class="tbo-count" id="tboCount" aria-live="polite"></span>'
+      + '<span class="tbo-acts">'
+      + '<button type="button" class="tbo-clear" id="tboClear"></button>'
+      + '<a class="tbo-go" id="tboGo" target="_blank" rel="noopener"></a>'
+      + '</span></div>';
+    document.body.appendChild(bar);
+    bar.querySelector('#tboClear').addEventListener('click', function () {
+      picked.length = 0;
+      sync();
+    });
+    return bar;
+  }
+
+  function paint(card, on) {
+    card.classList.toggle('is-picked', on);
+    card.setAttribute('aria-pressed', on ? 'true' : 'false');
+    var box = card.querySelector('.tb-gsel i');
+    var txt = card.querySelector('.tb-gsel-txt');
+    if (box) box.textContent = on ? '\u2713' : '';
+    if (txt) txt.textContent = on ? t().added : t().add;
+  }
+
+  function sync() {
+    var cards = document.querySelectorAll('.tb-gcard[data-tbo-id]');
+    for (var i = 0; i < cards.length; i++) {
+      paint(cards[i], indexOf(cards[i].getAttribute('data-tbo-id')) >= 0);
+    }
+    var b = ensureBar(), n = picked.length;
+    b.setAttribute('aria-label', t().label);
+    if (n) {
+      b.querySelector('#tboCount').textContent = countText(n);
+      b.querySelector('#tboClear').textContent = t().clear;
+      var go = b.querySelector('#tboGo');
+      go.textContent = t().go;
+      go.href = link();
+      b.classList.add('is-on');
+      document.documentElement.classList.add('tbo-on');
+      document.documentElement.style.setProperty('--tbo-h', b.offsetHeight + 'px');
+    } else {
+      b.querySelector('#tboCount').textContent = '';
+      b.querySelector('#tboGo').removeAttribute('href');
+      b.classList.remove('is-on');
+      document.documentElement.classList.remove('tbo-on');
+      document.documentElement.style.removeProperty('--tbo-h');
+    }
+  }
+
+  function toggle(item) {
+    var i = indexOf(item.id);
+    if (i >= 0) picked.splice(i, 1);
+    else picked.push({ id: item.id, ar: item.ar || '', en: item.en || '' });
+    sync();
+  }
+
+  function attach(card, item) {
+    card.setAttribute('data-tbo-id', item.id);
+    card.addEventListener('click', function (e) {
+      e.preventDefault();
+      toggle(item);
+    });
+    paint(card, indexOf(item.id) >= 0);
+  }
+
+  if (typeof window.addEventListener === 'function') {
+    window.addEventListener('resize', function () {
+      if (picked.length) {
+        document.documentElement.style.setProperty('--tbo-h', ensureBar().offsetHeight + 'px');
+      }
+    });
+  }
+
+  return {
+    attach: attach,
+    toggle: toggle,
+    clear: function () { picked.length = 0; sync(); },
+    setLang: function (l) { LANG = (l === 'en') ? 'en' : 'ar'; sync(); },
+    count: function () { return picked.length; },
+    items: function () { return picked.slice(); },
+    message: message,
+    link: link
+  };
+})();
+</script>
 <script>
 /* ============================================================
    بيانات الألعاب — لإضافة لعبة: سطر واحد في المصفوفة تحت
@@ -389,14 +560,10 @@ html[dir="ltr"] .tb-gcard b,html[dir="ltr"] .tb-gcard .tb-gen{text-align:left}
     var frag = document.createDocumentFragment();
     list.slice(0, shown).forEach(function (it) {
       var c = CAT_BY_ID[it.c];
-      var a = document.createElement('a');
+      /* TB-ORDER: the card is a select toggle, not a link - one ordering path */
+      var a = document.createElement('button');
+      a.type = 'button';
       a.className = 'tb-gcard tb-' + c.hue;
-      var msg = LANG === 'en'
-        ? 'Hello Turboo, I want the game "' + it.en + '" - is it available?'
-        : 'السلام عليكم، عايز لعبة "' + it.ar + '" - متاحة؟';
-      a.href = 'https://wa.me/' + WHATSAPP + '?text=' + encodeURIComponent(msg);
-      a.target = '_blank';
-      a.rel = 'noopener';
       var note = it.raw ? (LANG === 'en' ? (RAW_EN[it.raw] || it.raw) : it.raw) : '';
       var cov = COVER[it.en], has = HAVE.indexOf(it.en) >= 0;
       a.innerHTML = '<span class="tb-gart' + (has ? '' : ' is-empty') + '">'
@@ -408,7 +575,8 @@ html[dir="ltr"] .tb-gcard b,html[dir="ltr"] .tb-gcard .tb-gen{text-align:left}
         + '<span class="tb-gmeta"><span class="tb-gp">' + plText(it) + '</span>'
         + (note ? '<span class="tb-gnote">' + note + '</span>' : '')
         + '</span>'
-        + '<span class="tb-gorder">' + (LANG === 'en' ? 'Order ▸' : 'اطلب ▸') + '</span>';
+        + '<span class="tb-gsel"><i></i><span class="tb-gsel-txt"></span></span>';
+      if (window.TBOrder) TBOrder.attach(a, { id: it.en, ar: it.ar, en: it.en });
       frag.appendChild(a);
     });
     g.appendChild(frag);
@@ -547,6 +715,7 @@ html[dir="ltr"] .tb-gcard b,html[dir="ltr"] .tb-gcard .tb-gen{text-align:left}
     if (lb) { lb.textContent = (LANG === 'en') ? 'عربي' : 'English'; lb.setAttribute('aria-label', (LANG === 'en') ? 'Switch to Arabic' : 'Switch to English'); }
     renderFilters();
     renderGrid();
+    if (window.TBOrder) TBOrder.setLang(LANG);
     translateTree(document.body);
   }
 
