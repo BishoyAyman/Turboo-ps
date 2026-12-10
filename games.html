@@ -240,8 +240,11 @@ html[dir="ltr"] .tb-gcard b,html[dir="ltr"] .tb-gcard .tb-gen{text-align:left}
      Reusable: copy this <style> and the TBOrder <script> block that sits
      just above the catalogue script into any other games list
      (PS5 / offline / online).
-     The card must be a <button class="tb-gcard"> carrying data-tbo-id and
-     TBOrder.attach(card, {id, ar, en}) called after the card is built.
+     The card must be an element with class tb-gcard carrying data-tbo-id and
+     TBOrder.attach(card, {id, ar, en, dev}) called after the card is built.
+     A plain <button> is fine for a list without the per-game choices; a card
+     that holds the two selects must be a <div role="button" tabindex="0">,
+     because a <select> cannot sit inside a <button>.
      ===== -->
 <style>
 .tb-gcard{font:inherit;color:inherit;cursor:pointer;-webkit-appearance:none;appearance:none;align-items:stretch}
@@ -269,6 +272,24 @@ html.tbo-on .tb{padding-bottom:calc(40px + var(--tbo-h,86px))}
   .tbo-go{flex:1 1 auto;padding:0 16px;font-size:15px}
   .tbo-clear{padding:0 12px;font-size:13px}
 }
+/* --- per-game choices inside the card (online list) ---
+   Hidden until the card is picked, so an unselected card keeps its height. */
+.tb-gcard .tbo-opts{display:none;flex-direction:column;gap:5px;margin-top:6px;width:100%}
+.tb-gcard.is-picked .tbo-opts{display:flex}
+.tb-gcard .tbo-opt{display:flex;flex-direction:column;gap:3px}
+.tb-gcard .tbo-optlbl{font-size:10.5px;font-weight:700;color:#9db6e0;line-height:1.2}
+.tb-gcard .tbo-sel{font-family:'Changa','Tajawal',sans-serif;font-size:12px;font-weight:700;color:#eaf2ff;background:#0b1428;border:1px solid rgba(127,182,255,.45);border-radius:8px;padding:5px 6px;min-height:32px;width:100%;cursor:pointer;text-align:start}
+.tb-gcard .tbo-sel.is-miss{border-color:rgba(255,179,64,.8);color:#ffcf80;background:#1a1408}
+.tb-gcard.tbo-flash{animation:tboFlash 1.5s ease}
+@keyframes tboFlash{0%,100%{box-shadow:0 0 0 0 rgba(255,179,64,0)}30%{box-shadow:0 0 0 3px rgba(255,179,64,.85)}}
+.tbo-hint{display:none;flex:1 1 100%;font-size:12.5px;line-height:1.45;color:#ffd9a0}
+.tbo-hint.is-on{display:block}
+.tbo-hint-t{display:block;font-weight:700}
+.tbo-miss{display:flex;flex-wrap:wrap;gap:6px;margin-top:6px}
+.tbo-missbtn{font-family:'Changa','Tajawal',sans-serif;font-size:12px;font-weight:700;color:#ffe6bd;background:rgba(255,179,64,.14);border:1px solid rgba(255,179,64,.5);border-radius:999px;padding:5px 10px;min-height:30px;cursor:pointer}
+.tbo-missbtn:hover{background:rgba(255,179,64,.28)}
+.tbo-go.is-off{background:#2a3550;color:#8494b3;box-shadow:none;cursor:not-allowed}
+.tbo-go.is-off:hover{transform:none;box-shadow:none}
 </style>
 </head>
 <body>
@@ -286,6 +307,7 @@ html.tbo-on .tb{padding-bottom:calc(40px + var(--tbo-h,86px))}
   <div class="tb-dropmenu" id="dropMenu" hidden>
     <a href="games.html" class="is-on">ألعاب تهكير PS4</a>
     <span class="tb-soon" aria-disabled="true">ألعاب تهكير PS5 <small>قريبًا</small></span>
+    <a href="games-online.html">ألعاب أونلاين</a>
     <span class="tb-soon" aria-disabled="true">ألعاب أوفلاين <small>قريبًا</small></span>
   </div>
   <section class="tb-sec">
@@ -299,7 +321,6 @@ html.tbo-on .tb{padding-bottom:calc(40px + var(--tbo-h,86px))}
       <div class="tb-chips" id="cats" role="group" aria-label="التصنيف"></div>
       <p class="tb-plbl" id="plbl">عدد اللاعبين</p>
       <div class="tb-chips" id="pls" role="group" aria-label="عدد اللاعبين"></div>
-      <p class="tb-gcount" id="count" aria-live="polite"></p>
       <div class="tb-grid tb-ggrid" id="grid"></div>
       <p class="tb-gempty" id="empty" hidden></p>
       <button type="button" class="tb-btn tb-gmore" id="more" hidden></button>
@@ -315,37 +336,79 @@ html.tbo-on .tb{padding-bottom:calc(40px + var(--tbo-h,86px))}
 /* ===== TB-ORDER (multi-select ordering) — JS BLOCK =====
    Self-contained: no dependency on the catalogue code above.
    Public API:
-     TBOrder.attach(cardEl, {id, ar, en})  call after building each card
+     TBOrder.attach(cardEl, {id, ar, en, dev})  call after building each card
+     TBOrder.setOptions({account:true, console:true})
+                                           switch on the per-game choices
+                                           (account type + console). Off by default,
+                                           so a plain list behaves as before.
+     TBOrder.onReveal(fn)                  optional fn(id) that clears the search and
+                                           filters and renders the whole list, so a
+                                           game the customer cannot see can be shown
      TBOrder.setLang('ar' | 'en')          call from the language switch
      TBOrder.clear()                       empty the selection
-     TBOrder.count() / items() / message() / link()
-   Selection lives in memory only, so it survives paging, search, filters
-   and language changes.
+     TBOrder.count() / items() / message() / link() / missing()
+   Selection and the two choices live in memory only, so they survive paging,
+   search, filters and language changes.
+   The order button stays disabled until every picked game has both choices.
+   Rule: a list never prints how many games the shop has (see stripCounts).
    ===== */
 window.TBOrder = (function () {
   var WHATSAPP = '201017757803';       /* shop number */
   var LANG = 'ar';
-  var picked = [];                     /* [{id, ar, en}] in the order picked */
+  var picked = [];                     /* [{id, ar, en, dev, acct, cons}] in the order picked */
+  var OPTS = { account: false, console: false };   /* setOptions() */
+  var revealHook = null;
+
+  var ACCTS = [['full', 'فل أكونت', 'Full account'], ['primary', 'برايمري', 'Primary'], ['secondary', 'سكندري', 'Secondary']];
+  var CONS = [['PS4', 'PS4', 'PS4'], ['PS5', 'PS5', 'PS5']];
 
   var TXT = {
-    ar: { add: '\u0623\u0636\u0641 \u0644\u0644\u0637\u0644\u0628', added: '\u0645\u0636\u0627\u0641 \u0644\u0644\u0637\u0644\u0628', clear: '\u0645\u0633\u062d', go: '\u0627\u0637\u0644\u0628 \u0639\u0644\u0649 \u0648\u0627\u062a\u0633\u0627\u0628', label: '\u0637\u0644\u0628 \u0627\u0644\u0623\u0644\u0639\u0627\u0628 \u0627\u0644\u0645\u062e\u062a\u0627\u0631\u0629' },
-    en: { add: 'Add to order', added: 'Added to order', clear: 'Clear', go: 'Order on WhatsApp', label: 'Selected games order' }
+    ar: {
+      add: 'أضف للطلب', added: 'مضاف للطلب', clear: 'مسح', go: 'اطلب على واتساب',
+      label: 'طلب الألعاب المختارة', acct: 'نوع الحساب', cons: 'الجهاز', pick: 'اختار',
+      hint1: 'كمّل نوع الحساب والجهاز للعبة دي:', hintN: 'كمّل نوع الحساب والجهاز لـ ',
+      hintN2: ' ألعاب:', both: 'نوع الحساب والجهاز', justAcct: 'نوع الحساب', justCons: 'الجهاز'
+    },
+    en: {
+      add: 'Add to order', added: 'Added to order', clear: 'Clear', go: 'Order on WhatsApp',
+      label: 'Selected games order', acct: 'Account type', cons: 'Console', pick: 'Select',
+      hint1: 'Finish the account type and console for this game:',
+      hintN: 'Finish the account type and console for ', hintN2: ' games:',
+      both: 'account type and console', justAcct: 'account type', justCons: 'console'
+    }
   };
   function t() { return TXT[LANG === 'en' ? 'en' : 'ar']; }
 
   function countText(n) {
     if (LANG === 'en') return n + (n === 1 ? ' game selected' : ' games selected');
-    if (n === 1) return '\u0644\u0639\u0628\u0629 \u0648\u0627\u062d\u062f\u0629 \u0645\u062e\u062a\u0627\u0631\u0629';
-    if (n === 2) return '\u0644\u0639\u0628\u062a\u064a\u0646 \u0645\u062e\u062a\u0627\u0631\u062a\u064a\u0646';
-    if (n >= 3 && n <= 10) return n + ' \u0623\u0644\u0639\u0627\u0628 \u0645\u062e\u062a\u0627\u0631\u0629';
-    return n + ' \u0644\u0639\u0628\u0629 \u0645\u062e\u062a\u0627\u0631\u0629';
+    if (n === 1) return 'لعبة واحدة مختارة';
+    if (n === 2) return 'لعبتين مختارتين';
+    if (n >= 3 && n <= 10) return n + ' ألعاب مختارة';
+    return n + ' لعبة مختارة';
   }
 
-  /* one line per game: Arabic name first, English name in brackets */
+  function acctAr(v) {
+    for (var i = 0; i < ACCTS.length; i++) if (ACCTS[i][0] === v) return ACCTS[i][1];
+    return v;
+  }
+  function missWhat(it) {
+    var a = !it.acct, c = !it.cons;
+    if (a && c) return t().both;
+    if (a) return t().justAcct;
+    return t().justCons;
+  }
+  function missText(n) {
+    return n === 1 ? t().hint1 : t().hintN + n + t().hintN2;
+  }
+
+  /* one line per game: Arabic name (English name) — account type — console */
   function message() {
     return picked.map(function (it) {
-      if (it.ar && it.en) return it.ar + ' (' + it.en + ')';
-      return it.ar || it.en || '';
+      var name = (it.ar && it.en) ? it.ar + ' (' + it.en + ')' : (it.ar || it.en || '');
+      var bits = [name];
+      if (it.acct) bits.push(acctAr(it.acct));
+      if (it.cons) bits.push(it.cons);
+      return bits.join(' — ');
     }).join('\n');
   }
   function link() {
@@ -356,6 +419,14 @@ window.TBOrder = (function () {
     for (var i = 0; i < picked.length; i++) if (picked[i].id === id) return i;
     return -1;
   }
+  function gateOn() { return OPTS.account || OPTS.console; }
+  function missing() {
+    var out = [];
+    if (!gateOn()) return out;
+    for (var i = 0; i < picked.length; i++) if (!picked[i].acct || !picked[i].cons) out.push(picked[i]);
+    return out;
+  }
+  function preCons(dev) { return (dev === 'PS4' || dev === 'PS5') ? dev : ''; }
 
   var bar = null;
   function ensureBar() {
@@ -365,6 +436,7 @@ window.TBOrder = (function () {
     bar.id = 'tboBar';
     bar.setAttribute('role', 'region');
     bar.innerHTML = '<div class="tbo-in">'
+      + '<div class="tbo-hint" id="tboHint"><span class="tbo-hint-t" id="tboHintT"></span><span class="tbo-miss" id="tboMiss"></span></div>'
       + '<span class="tbo-count" id="tboCount" aria-live="polite"></span>'
       + '<span class="tbo-acts">'
       + '<button type="button" class="tbo-clear" id="tboClear"></button>'
@@ -374,6 +446,12 @@ window.TBOrder = (function () {
     bar.querySelector('#tboClear').addEventListener('click', function () {
       picked.length = 0;
       sync();
+    });
+    bar.querySelector('#tboGo').addEventListener('click', function (e) {
+      if (!this.classList.contains('is-off')) return;
+      e.preventDefault();
+      var m = missing();
+      if (m.length) focusGame(m[0].id);
     });
     return bar;
   }
@@ -387,19 +465,105 @@ window.TBOrder = (function () {
     if (txt) txt.textContent = on ? t().added : t().add;
   }
 
+  /* ---- the two choices inside a picked card ---- */
+  function buildOpts(card, it) {
+    if (!OPTS.account && !OPTS.console) return;
+    var box = card.querySelector('.tbo-opts');
+    if (!box) {
+      box = document.createElement('span');
+      box.className = 'tbo-opts';
+      card.appendChild(box);
+    }
+    box.innerHTML = '';
+    if (OPTS.account) box.appendChild(optRow('acct', ACCTS, it.acct, card));
+    if (OPTS.console) box.appendChild(optRow('cons', CONS, it.cons, card));
+  }
+
+  function optRow(kind, rows, value, card) {
+    var lab = document.createElement('label');
+    lab.className = 'tbo-opt';
+    var lbl = document.createElement('span');
+    lbl.className = 'tbo-optlbl';
+    var sel = document.createElement('select');
+    sel.className = 'tbo-sel';
+    sel.setAttribute('data-tbo-k', kind);
+    var h = '<option value="">' + t().pick + '</option>';
+    for (var i = 0; i < rows.length; i++) h += '<option value="' + rows[i][0] + '">' + rows[i][LANG === 'en' ? 2 : 1] + '</option>';
+    sel.innerHTML = h;
+    sel.value = value || '';
+    lab.appendChild(lbl);
+    lab.appendChild(sel);
+    sel.addEventListener('change', function () {
+      setOpt(card.getAttribute('data-tbo-id'), kind, sel.value);
+    });
+    return lab;
+  }
+
+  function paintOpts(card, it) {
+    var sels = card.querySelectorAll('.tbo-opts select');
+    for (var i = 0; i < sels.length; i++) {
+      var k = sels[i].getAttribute('data-tbo-k');
+      var rows = k === 'acct' ? ACCTS : CONS;
+      var lbl = sels[i].parentNode.querySelector('.tbo-optlbl');
+      if (lbl) lbl.textContent = k === 'acct' ? t().acct : t().cons;
+      sels[i].setAttribute('aria-label', k === 'acct' ? t().acct : t().cons);
+      if (sels[i].options[0]) sels[i].options[0].textContent = t().pick;
+      for (var j = 1; j < sels[i].options.length && j - 1 < rows.length; j++) {
+        sels[i].options[j].textContent = rows[j - 1][LANG === 'en' ? 2 : 1];
+      }
+      var want = k === 'acct' ? (it.acct || '') : (it.cons || '');
+      if (sels[i].value !== want) sels[i].value = want;
+      sels[i].classList.toggle('is-miss', !want);
+    }
+  }
+
+  function setOpt(id, k, v) {
+    var i = indexOf(id);
+    if (i < 0) return;
+    if (k === 'acct') picked[i].acct = v; else picked[i].cons = v;
+    sync();
+  }
+
   function sync() {
     var cards = document.querySelectorAll('.tb-gcard[data-tbo-id]');
     for (var i = 0; i < cards.length; i++) {
-      paint(cards[i], indexOf(cards[i].getAttribute('data-tbo-id')) >= 0);
+      var j = indexOf(cards[i].getAttribute('data-tbo-id'));
+      paint(cards[i], j >= 0);
+      if (j >= 0) paintOpts(cards[i], picked[j]);
     }
     var b = ensureBar(), n = picked.length;
     b.setAttribute('aria-label', t().label);
     if (n) {
       b.querySelector('#tboCount').textContent = countText(n);
       b.querySelector('#tboClear').textContent = t().clear;
-      var go = b.querySelector('#tboGo');
+      var go = b.querySelector('#tboGo'), hint = b.querySelector('#tboHint');
       go.textContent = t().go;
-      go.href = link();
+      var miss = missing();   /* empty unless setOptions() turned the choices on */
+      if (miss.length) {
+        hint.classList.add('is-on');
+        hint.querySelector('#tboHintT').textContent = missText(miss.length);
+        var box = hint.querySelector('#tboMiss');
+        box.innerHTML = '';
+        miss.forEach(function (it) {
+          var btn = document.createElement('button');
+          btn.type = 'button';
+          btn.className = 'tbo-missbtn';
+          btn.textContent = (it.ar || it.en) + ' — ' + missWhat(it);
+          btn.addEventListener('click', function () { focusGame(it.id); });
+          box.appendChild(btn);
+        });
+        go.classList.add('is-off');
+        go.removeAttribute('href');
+        go.setAttribute('aria-disabled', 'true');
+        go.setAttribute('role', 'button');
+      } else {
+        hint.classList.remove('is-on');
+        hint.querySelector('#tboMiss').innerHTML = '';
+        go.classList.remove('is-off');
+        go.removeAttribute('aria-disabled');
+        go.removeAttribute('role');
+        go.href = link();
+      }
       b.classList.add('is-on');
       document.documentElement.classList.add('tbo-on');
       document.documentElement.style.setProperty('--tbo-h', b.offsetHeight + 'px');
@@ -415,17 +579,49 @@ window.TBOrder = (function () {
   function toggle(item) {
     var i = indexOf(item.id);
     if (i >= 0) picked.splice(i, 1);
-    else picked.push({ id: item.id, ar: item.ar || '', en: item.en || '' });
+    else picked.push({ id: item.id, ar: item.ar || '', en: item.en || '', dev: item.dev || '', acct: '', cons: preCons(item.dev || '') });
     sync();
+  }
+
+  function findCard(id) {
+    var cards = document.querySelectorAll('.tb-gcard[data-tbo-id]');
+    for (var i = 0; i < cards.length; i++) if (cards[i].getAttribute('data-tbo-id') === id) return cards[i];
+    return null;
+  }
+
+  function focusGame(id) {
+    var card = findCard(id);
+    if (!card && revealHook) {
+      try { revealHook(id); } catch (e) {}
+      card = findCard(id);
+    }
+    if (!card) return;
+    var bh = (bar && bar.offsetHeight) || 0;
+    var y = card.getBoundingClientRect().top + (window.pageYOffset || 0) - bh - 24;
+    if (y < 0) y = 0;
+    try { window.scrollTo({ top: y, behavior: 'smooth' }); } catch (e) { window.scrollTo(0, y); }
+    card.classList.add('tbo-flash');
+    setTimeout(function () { card.classList.remove('tbo-flash'); }, 1600);
+    var sel = card.querySelector('.tbo-opts select.is-miss') || card.querySelector('.tbo-opts select');
+    if (sel) setTimeout(function () { try { sel.focus({ preventScroll: true }); } catch (e) { sel.focus(); } }, 300);
   }
 
   function attach(card, item) {
     card.setAttribute('data-tbo-id', item.id);
     card.addEventListener('click', function (e) {
+      if (e.target && e.target.closest && e.target.closest('.tbo-opts')) return;
       e.preventDefault();
       toggle(item);
     });
-    paint(card, indexOf(item.id) >= 0);
+    card.addEventListener('keydown', function (e) {
+      if (e.key !== 'Enter' && e.key !== ' ' && e.key !== 'Spacebar') return;
+      if (e.target && e.target.closest && e.target.closest('.tbo-opts')) return;
+      e.preventDefault();
+      toggle(item);
+    });
+    var i = indexOf(item.id);
+    buildOpts(card, i >= 0 ? picked[i] : { acct: '', cons: '' });
+    paint(card, i >= 0);
   }
 
   if (typeof window.addEventListener === 'function') {
@@ -436,13 +632,51 @@ window.TBOrder = (function () {
     });
   }
 
+  /* ---- rule: a list never prints how many games the shop has ----
+     No results line, no counts on the filter chips, no count on the
+     "show more" button. This guard enforces that for any list that includes
+     this block, so a new page (PS5 / offline / online) inherits the rule
+     without extra work. The bar's own count of what the customer picked is
+     not touched: that is his own selection, not inventory. */
+  function stripCounts() {
+    var i, els;
+    els = document.querySelectorAll('#count, .tb-gcount');
+    for (i = 0; i < els.length; i++) {
+      if (els[i].textContent) els[i].textContent = '';
+      if (!els[i].hidden) els[i].hidden = true;
+    }
+    els = document.querySelectorAll('.tb-chips small');
+    for (i = 0; i < els.length; i++) if (els[i].parentNode) els[i].parentNode.removeChild(els[i]);
+    els = document.querySelectorAll('#more');
+    for (i = 0; i < els.length; i++) {
+      var txt = els[i].textContent.replace(/\s*[\(\uff08]\s*\d[\d,]*\s*[\)\uff09]\s*$/, '');
+      if (txt !== els[i].textContent) els[i].textContent = txt;
+    }
+  }
+  (function () {
+    stripCounts();
+    if (!window.MutationObserver) return;
+    var root = document.getElementById('grid');
+    root = root ? root.parentNode : document.body;
+    try {
+      new MutationObserver(stripCounts).observe(root, { childList: true, subtree: true, characterData: true });
+    } catch (e) {}
+  })();
+
   return {
     attach: attach,
     toggle: toggle,
+    setOptions: function (o) {
+      if (!o) return;
+      OPTS.account = !!o.account;
+      OPTS.console = !!o.console;
+    },
+    onReveal: function (fn) { revealHook = (typeof fn === 'function') ? fn : null; },
     clear: function () { picked.length = 0; sync(); },
     setLang: function (l) { LANG = (l === 'en') ? 'en' : 'ar'; sync(); },
     count: function () { return picked.length; },
     items: function () { return picked.slice(); },
+    missing: missing,
     message: message,
     link: link
   };
@@ -459,7 +693,7 @@ window.TBOrder = (function () {
    ============================================================ */
 (function () {
   var WHATSAPP = '201017757803';
-  var DICT = {"الرئيسية": "Home", "الخدمات": "Services", "الألعاب": "Games", "الأجهزة والألعاب": "Consoles & Games", "طلب شراء أو حجز": "Order or Book", "تواصل معنا": "Contact us", "صفحتنا على فيسبوك": "Our Facebook page", "أسماء الألعاب علامات تجارية لأصحابها.": "Game names are trademarks of their owners.", "الأسعار والمتاح بيتأكدوا على الواتساب وقت الطلب.": "Prices and availability are confirmed on WhatsApp when you order.", "اطلب من هنا ▸": "Order here ▸", "عدد اللاعبين": "Number of players", "ألعاب تهكير PS4": "PS4 hacking games", "ألعاب تهكير PS5": "PS5 hacking games", "ألعاب أوفلاين": "Offline games", "قريبًا": "Soon", "قائمة الموقع": "Site menu"};
+  var DICT = {"الرئيسية": "Home", "الخدمات": "Services", "الألعاب": "Games", "الأجهزة والألعاب": "Consoles & Games", "طلب شراء أو حجز": "Order or Book", "تواصل معنا": "Contact us", "صفحتنا على فيسبوك": "Our Facebook page", "أسماء الألعاب علامات تجارية لأصحابها.": "Game names are trademarks of their owners.", "الأسعار والمتاح بيتأكدوا على الواتساب وقت الطلب.": "Prices and availability are confirmed on WhatsApp when you order.", "اطلب من هنا ▸": "Order here ▸", "عدد اللاعبين": "Number of players", "ألعاب تهكير PS4": "PS4 hacking games", "ألعاب أونلاين": "Online games", "ألعاب تهكير PS5": "PS5 hacking games", "ألعاب أوفلاين": "Offline games", "قريبًا": "Soon", "قائمة الموقع": "Site menu"};
   var CATS = [{"id": "action", "ar": "أكشن", "en": "Action", "hue": "blue"}, {"id": "shooter", "ar": "تصويب", "en": "Shooter", "hue": "red"}, {"id": "adventure", "ar": "مغامرات", "en": "Adventure", "hue": "green"}, {"id": "horror", "ar": "رعب", "en": "Horror", "hue": "red"}, {"id": "sports", "ar": "رياضة", "en": "Sports", "hue": "green"}, {"id": "racing", "ar": "سباق", "en": "Racing", "hue": "gold"}, {"id": "fighting", "ar": "قتال", "en": "Fighting", "hue": "red"}, {"id": "rpg", "ar": "RPG", "en": "RPG", "hue": "gold"}, {"id": "kids", "ar": "أطفال وعائلة", "en": "Kids & Family", "hue": "blue"}, {"id": "platform", "ar": "منصات وألغاز", "en": "Platformer & Puzzle", "hue": "green"}, {"id": "hack", "ar": "ألعاب تهكير", "en": "Hacking games", "hue": "gold"}];
   var RAW_EN = {"أكشن وعالم مفتوح": "Action · Open world", "أكشن ومنصات": "Action · Platformer", "أكشن وتقمص أدوار": "Action RPG", "تصويب وأكشن": "Shooter · Action", "تصويب وحروب": "Shooter · War", "قصة": "Story", "منصات ومغامرات": "Platformer · Adventure", "منصات وأكشن": "Platformer · Action", "ألغاز": "Puzzle", "رعب وبقاء وأكشن": "Horror · Survival · Action", "رعب وتسلل": "Horror · Stealth", "رعب ومغامرات": "Horror · Adventure", "رياضة وتنس": "Sports · Tennis", "رياضة وكرة قدم": "Sports · Football", "سباقات وتفحيط": "Racing · Drift", "سباق موتسيكلات": "Motorcycle racing", "قيادة": "Driving", "مصارعة": "Wrestling", "أطفال مغامرات": "Kids · Adventure", "أطفال أكشن": "Kids · Action", "أطفال سباق": "Kids · Racing", "أطفال عالم مفتوح": "Kids · Open world", "تجسس": "Stealth", "تعاونية": "Co-op", "بقاء": "Survival", "بقاء ومغامرات": "Survival · Adventure", "طبخ ومحاكاة": "Cooking · Simulation", "طيران": "Flight"};
   var GAMES = [{"ar":"7 أيام للموت","en":"7 Days to Die","p":"1","c":"horror","raw":"بقاء"},{"ar":"مخرج مشترك","en":"A Way Out","p":"2","c":"adventure","raw":"تعاونية"},{"ar":"أتاك أون تايتن","en":"A.O.T Wings of Freedom","p":"1","c":"action"},{"ar":"ايس كومبات 7","en":"ACE Combat 7","p":"1","c":"action","raw":"طيران"},{"ar":"إير كونفليكتس","en":"Air Conflicts Double Pack","p":"1","c":"action","raw":"طيران"},{"ar":"علاء الدين","en":"Aladdin in Nasira's Revenge","p":"1","c":"kids"},{"ar":"آلان ويك","en":"Alan Wake","p":"1","c":"horror"},{"ar":"أليكهاينز جان","en":"Alekhine's Gun","p":"1","c":"action","raw":"تجسس"},{"ar":"ألينايشن","en":"Alienation","p":"1","c":"action"},{"ar":"إيه أو تنس","en":"AO International Tennis","p":"1-4","c":"sports"},{"ar":"أساسنز كريد بلاك فلاج","en":"Assassin's Creed Black Flag","p":"1","c":"action"},{"ar":"أساسنز كريد فريدوم كراي","en":"Assassin's Creed Freedom Cry","p":"1","c":"action"},{"ar":"أساسنز كريد ميراج","en":"Assassin's Creed Mirage","p":"1","c":"action"},{"ar":"اساسنز كريد أوديسي","en":"Assassin's Creed Odyssey","p":"1","c":"action"},{"ar":"اساسنز كريد أوريجنز","en":"Assassin's Creed Origins","p":"1","c":"action"},{"ar":"اساسنز كريد سينديكت","en":"Assassin's Creed Syndicate","p":"1","c":"action"},{"ar":"مجموعة إيزيو","en":"Assassin's Creed The Ezio Collection","p":"1","c":"action"},{"ar":"اساسنز كريد يونيتي","en":"Assassin's Creed Unity","p":"1","c":"action"},{"ar":"اساسنز كريد فالهالا","en":"Assassin's Creed Valhalla","p":"1","c":"action"},{"ar":"أتوميك هارت","en":"Atomic Heart","p":"1","c":"action"},{"ar":"افنجرز","en":"Avengers","p":"1","c":"action"},{"ar":"باتمان أركام نايت","en":"Batman Arkham Knight","p":"1","c":"action"},{"ar":"باتلفيلد 1","en":"Battlefield 1","p":"1","c":"shooter"},{"ar":"باتلفيلد 4","en":"Battlefield 4","p":"1","c":"shooter"},{"ar":"باتلفيلد 5","en":"Battlefield V","p":"1","c":"shooter"},{"ar":"بن تن","en":"Ben 10","p":"1","c":"kids"},{"ar":"بايوميوتانت","en":"Biomutant","p":"1","c":"rpg"},{"ar":"بلايز راش","en":"BlazeRush","p":"1-4","c":"racing"},{"ar":"بلود بول 2","en":"Blood Bowl 2","p":"1-2","c":"sports"},{"ar":"بلودبورن","en":"Bloodborne","p":"1","c":"action"},{"ar":"براولهالا","en":"Brawlhalla","p":"1-4","c":"kids"},{"ar":"كول أوف ديوتي أدفانسد وورفير","en":"Call of Duty Advanced Warfare","p":"1","c":"shooter"},{"ar":"كول أوف ديوتي بلاك أوبس 3","en":"Call of Duty Black Ops 3","p":"1-4","c":"shooter"},{"ar":"كول أوف ديوتي بلاك أوبس 4","en":"Call of Duty Black Ops 4","p":"1-4","c":"shooter"},{"ar":"كول أوف ديوتي: بلاك أوبس 1","en":"Call of duty Black ops1","p":"1-4","c":"shooter","raw":"تصويب وحروب"},{"ar":"كول أوف ديوتي: بلاك أوبس 2","en":"Call of duty Black ops2","p":"1-4","c":"shooter","raw":"تصويب وحروب"},{"ar":"كول أوف ديوتي كولد وور","en":"Call of Duty Cold War","p":"1","c":"shooter"},{"ar":"كول أوف ديوتي إنفينيت وورفير","en":"Call of Duty Infinite Warfare","p":"1","c":"shooter"},{"ar":"كول أوف ديوتي مودرن وورفير","en":"Call of Duty Modern Warfare (2019)","p":"1","c":"shooter"},{"ar":"مودرن وورفير 2 ريماستر","en":"Call of Duty Modern Warfare 2 Campaign Remastered","p":"1","c":"shooter"},{"ar":"مودرن وورفير ريماستر","en":"Call of Duty Modern Warfare Campaign Remastered","p":"1","c":"shooter"},{"ar":"كول أوف ديوتي فانجارد","en":"Call of Duty Vanguard","p":"1-2","c":"shooter"},{"ar":"كول أوف ديوتي WWII","en":"Call of Duty WWII","p":"1","c":"shooter"},{"ar":"كابتن ماجد","en":"Captain Tsubasa","p":"1-4","c":"sports"},{"ar":"كارز 3","en":"Cars 3","p":"1-4","c":"kids","raw":"أطفال سباق"},{"ar":"كونترا كولكشن","en":"Contra Anniversary Collection","p":"1-2","c":"action"},{"ar":"كوكينج ستار","en":"Cooking Star","p":"1","c":"kids","raw":"طبخ ومحاكاة"},{"ar":"كراش 4","en":"Crash Bandicoot 4","p":"1-4","c":"kids","raw":"أطفال مغامرات"},{"ar":"كراش بانديكوت ثلاثية","en":"Crash Bandicoot N. Sane Trilogy","p":"1","c":"kids","raw":"أطفال مغامرات"},{"ar":"كراش تيم ريسنج","en":"Crash Team Racing Nitro-Fueled","p":"1-4","c":"racing"},{"ar":"كرايولا سكوت","en":"Crayola Scoot","p":"1-4","c":"kids"},{"ar":"كريزي تاكسي","en":"Crazy Taxi","p":"1","c":"kids"},{"ar":"كريكس","en":"Creaks","p":"1","c":"platform","raw":"ألغاز"},{"ar":"كرايسس 2 (Crysis 2)","en":"Crysis 2","p":"1","c":"shooter","raw":"تصويب وأكشن"},{"ar":"كرايسس 3","en":"Crysis 3","p":"1","c":"shooter","raw":"تصويب وأكشن"},{"ar":"كرايسس ريماستر","en":"Crysis Remastered","p":"1","c":"shooter"},{"ar":"كاب هيد","en":"Cup head","p":"1-2","c":"platform","raw":"منصات وأكشن"},{"ar":"سايبربانك 2077","en":"Cyberpunk 2077","p":"1","c":"rpg"},{"ar":"دارك سولز 3","en":"Dark soul3","p":"1","c":"rpg","raw":"أكشن وتقمص أدوار"},{"ar":"دايز جون","en":"Days Gone","p":"1","c":"action"},{"ar":"ديد آيلاند","en":"Dead Island","p":"1","c":"horror"},{"ar":"ديترويت بيكوم هيومن","en":"Detroit Become Human","p":"1","c":"adventure","raw":"قصة"},{"ar":"ديفل ماي كراي 5","en":"Devil May Cry 5","p":"1","c":"action"},{"ar":"ديرت 5","en":"Dirt 5","p":"1-4","c":"racing"},{"ar":"ديشونورد 2","en":"Dishonored 2","p":"1","c":"action"},{"ar":"دوم 3","en":"Doom 3","p":"1","c":"horror"},{"ar":"دراجون بول فايترز","en":"Dragon Ball FighterZ","p":"1-2","c":"fighting"},{"ar":"دراجون بول كاكاروت","en":"Dragon Ball Z Kakarot","p":"1","c":"action"},{"ar":"دراجون كويست 11","en":"Dragon Quest XI S","p":"1","c":"rpg"},{"ar":"داينج لايت","en":"Dying Light","p":"1","c":"horror"},{"ar":"داينج لايت 2","en":"Dying Light 2","p":"1","c":"horror"},{"ar":"إيلدن رينج","en":"Elden Ring","p":"1","c":"rpg"},{"ar":"إيفل ويست","en":"Evil West","p":"1","c":"action"},{"ar":"فار كراي 5","en":"Far Cry 5","p":"1","c":"action"},{"ar":"فار كراي 6","en":"Far Cry 6","p":"1","c":"action"},{"ar":"فار كراي برايمال","en":"Far Cry Primal","p":"1","c":"action"},{"ar":"فاست آند فيوريوس","en":"Fast and Furious Crossroads","p":"1","c":"racing"},{"ar":"فيفا FC24","en":"FC 24","p":"1-4","c":"sports"},{"ar":"فيفا FC25","en":"FC 25","p":"1-4","c":"sports"},{"ar":"إي أي سبورتس FC26","en":"FC 26","p":"1-4","c":"sports"},{"ar":"فيفا 18","en":"FIFA 18","p":"1-4","c":"sports"},{"ar":"فيفا 2020","en":"FIFA 2020","p":"1-4","c":"sports"},{"ar":"فيفا 2021","en":"FIFA 2021","p":"1-4","c":"sports"},{"ar":"فيفا 22","en":"FIFA 22","p":"1-4","c":"sports"},{"ar":"فيفا 23","en":"FIFA 23","p":"1-4","c":"sports"},{"ar":"فاينل فانتسي 7","en":"Final Fantasy VII Crisis Core","p":"1","c":"rpg"},{"ar":"جيم أوف ثرونز","en":"Game of Thrones","p":"1","c":"adventure","raw":"قصة"},{"ar":"جانج بيستس","en":"Gang Beasts","p":"1-4","c":"kids"},{"ar":"جارفيلد كارت","en":"Garfield Kart Furious Racing","p":"1-4","c":"kids","raw":"أطفال سباق"},{"ar":"جير كلوب","en":"Gear Club","p":"1-2","c":"racing"},{"ar":"جوست أوف تسوشيما","en":"Ghost of Tsushima","p":"1","c":"action"},{"ar":"جود أوف وور 3","en":"God of War 3 Remastered","p":"1","c":"action"},{"ar":"جود أوف وور 4","en":"God of War 4","p":"1","c":"action"},{"ar":"جود أوف وور راجناروك","en":"God of War Ragnarok","p":"1","c":"action"},{"ar":"جران توريزمو سبورت","en":"Gran Turismo Sport","p":"1-2","c":"racing"},{"ar":"جراوندِد","en":"Grounded","p":"1","c":"adventure","raw":"بقاء ومغامرات"},{"ar":"جراند ثفت أوتو 5","en":"GTA V","p":"1","c":"action"},{"ar":"جانز جور آند كانولي","en":"Guns.Gore.&.Cannoli","p":"1-4","c":"platform","raw":"أكشن ومنصات"},{"ar":"حَجولة","en":"Hajwala","p":"1","c":"racing","raw":"سباقات وتفحيط"},{"ar":"هاندبول 21","en":"Handball 21","p":"1-2","c":"sports"},{"ar":"هيلو نيبور","en":"Hello Neighbor","p":"1","c":"horror"},{"ar":"هيلو نيبر 2","en":"Hello Neighbor 2","p":"1","c":"horror","raw":"رعب وتسلل"},{"ar":"هرقل","en":"Hercules Action Game","p":"1","c":"kids","raw":"أطفال مغامرات"},{"ar":"هيتمان 1","en":"Hitman 1","p":"1","c":"action","raw":"تجسس"},{"ar":"هيتمان 2","en":"Hitman 2","p":"1","c":"action","raw":"تجسس"},{"ar":"هيتمان 3","en":"Hitman 3","p":"1","c":"action","raw":"تجسس"},{"ar":"هوجورتس ليجاسي","en":"Hogwarts Legacy","p":"1","c":"rpg"},{"ar":"هولو نايت","en":"Hollow Knight","p":"1","c":"adventure"},{"ar":"هورايزن فوربيدن ويست","en":"Horizon Forbidden West","p":"1","c":"adventure"},{"ar":"هورايزن زيرو داون","en":"Horizon Zero Dawn","p":"1","c":"adventure"},{"ar":"إنفاموس سيكند صن","en":"inFAMOUS Second Son","p":"1","c":"action"},{"ar":"إنجستس 2","en":"Injustice 2","p":"1-2","c":"fighting"},{"ar":"إنجستس 1","en":"Injustice1","p":"1-2","c":"fighting"},{"ar":"إنجاستس: جودز أمونج أس","en":"Injustice: Gods Among Us","p":"1-2","c":"fighting"},{"ar":"إنسايد","en":"Inside","p":"1","c":"adventure"},{"ar":"إت تيكس تو","en":"It Takes Two","p":"2","c":"adventure","raw":"تعاونية"},{"ar":"جامب فورس","en":"Jump Force","p":"1-2","c":"fighting"},{"ar":"جاست كوز 3","en":"Just Cause 3","p":"1","c":"action"},{"ar":"جاست كوز 4","en":"Just Cause 4","p":"1","c":"action"},{"ar":"كينا بريدج أوف سبيريتس","en":"Kena Bridge of Spirits","p":"1","c":"adventure"},{"ar":"كينج أوف فايترز 14","en":"King of Fighters XIV","p":"1-2","c":"fighting"},{"ar":"ناك 2","en":"Knack 2","p":"1-2","c":"kids"},{"ar":"ذا لاست أوف أس 1","en":"Last of Us Part I","p":"1","c":"adventure","raw":"قصة"},{"ar":"ذا لاست أوف أس 2","en":"Last of Us Part II","p":"1","c":"adventure","raw":"قصة"},{"ar":"لايرز أوف فير 2","en":"Layers of Fear 2","p":"1","c":"horror"},{"ar":"ليجو هوبيت","en":"Lego Hobbit","p":"1-2","c":"kids"},{"ar":"ليجو جوراسيك وورلد","en":"Lego Jurassic World","p":"1-2","c":"kids"},{"ar":"ليجو مارفل سوبر هيروز 2","en":"Lego Marvel Super Heroes 2","p":"1-2","c":"kids"},{"ar":"ليجو موفي 2","en":"LEGO Movie 2 Videogame","p":"1-2","c":"kids"},{"ar":"لايف إز سترينج","en":"Life is Strange True Colors","p":"1","c":"adventure","raw":"قصة"},{"ar":"ليمبو","en":"Limbo","p":"1","c":"platform","raw":"ألغاز"},{"ar":"ليتل نايت ميرز 3","en":"Little nightmare 3","p":"1","c":"horror","raw":"رعب ومغامرات"},{"ar":"ليتل نايت ميرز","en":"Little Nightmares","p":"1","c":"horror"},{"ar":"ليتل نايت ميرز 2","en":"Little Nightmares II","p":"1","c":"horror"},{"ar":"لوردز أوف ذا فولن","en":"Lords of the Fallen","p":"1","c":"rpg"},{"ar":"لوست إن راندوم","en":"Lost in Random","p":"1","c":"adventure"},{"ar":"لوست جادجمنت","en":"Lost Judgment","p":"1","c":"action"},{"ar":"ماد ماكس","en":"Mad Max","p":"1","c":"action"},{"ar":"مافيا 2","en":"Mafia 2","p":"1","c":"action","raw":"أكشن وعالم مفتوح"},{"ar":"مافيا ديفينيتف إيديشن","en":"Mafia Definitive Edition","p":"1","c":"action"},{"ar":"مافيا 3","en":"Mafia III","p":"1","c":"action"},{"ar":"ماريو مانيا","en":"Mario Mania","p":"1-2","c":"kids"},{"ar":"مارفل جارديانز أوف ذا جالاكسي","en":"Marvel Guardians of the Galaxy","p":"1","c":"action"},{"ar":"مارفل ضد كابكوم","en":"Marvel vs Capcom Infinite","p":"1-2","c":"fighting"},{"ar":"ميتال جير سوليد 5","en":"Metal Gear Solid V","p":"1","c":"action","raw":"تجسس"},{"ar":"ميتال سلج","en":"Metal Slug","p":"1-2","c":"action"},{"ar":"مترو 2033","en":"Metro 2033","p":"1","c":"horror"},{"ar":"مترو إكسودس","en":"Metro Exodus","p":"1","c":"horror"},{"ar":"ميدل إيرث موردور","en":"Middle Earth Shadow of Mordor","p":"1","c":"action"},{"ar":"ميدل إيرث وور","en":"Middle Earth Shadow of War","p":"1","c":"action"},{"ar":"ماين كرافت","en":"Minecraft","p":"1-2","c":"kids","raw":"أطفال عالم مفتوح"},{"ar":"ماين كرافت دانجنز","en":"Minecraft Dungeons","p":"1-2","c":"kids","raw":"أطفال مغامرات"},{"ar":"مورتال كومبات 11","en":"Mortal Kombat 11","p":"1-2","c":"fighting"},{"ar":"مورتال كومبات XL","en":"Mortal Kombat XL","p":"1-2","c":"fighting"},{"ar":"موتو جي بي 25","en":"MotoGP 25","p":"1-2","c":"racing"},{"ar":"موتور ريسر 4","en":"Motor Racer 4","p":"1-2","c":"racing"},{"ar":"ناروتو ستورم 4","en":"Naruto Ultimate Ninja Storm 4","p":"1-2","c":"fighting"},{"ar":"إن بي إيه 2K22","en":"NBA 2K22","p":"1-4","c":"sports"},{"ar":"إن بي إيه 2K23","en":"NBA 2K23","p":"1-4","c":"sports"},{"ar":"نيد فور سبيد هيت","en":"Need for Speed Heat","p":"1","c":"racing"},{"ar":"نيد فور سبيد هوت برسوت","en":"Need for Speed Hot Pursuit","p":"1","c":"racing"},{"ar":"نيد فور سبيد باي باك","en":"Need for Speed Payback","p":"1","c":"racing"},{"ar":"نيكلوديون أول ستار براول","en":"Nickelodeon All Star Brawl","p":"1-4","c":"kids"},{"ar":"نيكلوديون كارت ريسر 2","en":"Nickelodeon Kart Racers 2","p":"1-4","c":"racing"},{"ar":"سلاحف النينجا","en":"Ninja Turtles","p":"1-4","c":"kids","raw":"أطفال أكشن"},{"ar":"أوف رود ريسنج","en":"Offroad Racing","p":"1-2","c":"racing"},{"ar":"ون بيس أوديسي","en":"One Piece Odyssey","p":"1","c":"rpg"},{"ar":"أوتلاست","en":"Outlast","p":"1","c":"horror"},{"ar":"أوتلاست 2","en":"Outlast 2","p":"1","c":"horror"},{"ar":"أوفر كوكد","en":"Overcooked","p":"1-4","c":"kids"},{"ar":"أوفر كوكد 2","en":"Overcooked 2","p":"1-4","c":"kids"},{"ar":"باو باترول","en":"Paw Patrol","p":"1-2","c":"kids"},{"ar":"بيبسي مان","en":"Pepsi Man PS1","p":"1","c":"kids"},{"ar":"بيس 2018","en":"PES 2018","p":"1-4","c":"sports"},{"ar":"بيس 2019","en":"PES 2019","p":"1-4","c":"sports"},{"ar":"بيس 2020","en":"PES 2020","p":"1-4","c":"sports"},{"ar":"بيس 2021","en":"PES 2021","p":"1-4","c":"sports"},{"ar":"إي فوتبول 2022","en":"PES 2022 eFootball","p":"1-4","c":"sports"},{"ar":"بيس 2023 وينتر باتش","en":"PES 2023 Winter Patch","p":"1-4","c":"sports"},{"ar":"بيس 2024","en":"PES 2024","p":"1-4","c":"sports"},{"ar":"بيس 2025","en":"PES 2025","p":"1-4","c":"sports"},{"ar":"بيس 2026","en":"PES 2026","p":"1-4","c":"sports"},{"ar":"بيس 2027","en":"PES 2027","p":"1-4","c":"sports","raw":"رياضة وكرة قدم"},{"ar":"باور رينجرز","en":"Power Rangers","p":"1-2","c":"fighting"},{"ar":"راتشيت آند كلانك","en":"Ratchet and Clank","p":"1","c":"kids"},{"ar":"رايمان ليجندز","en":"Rayman Legends","p":"1-4","c":"kids"},{"ar":"ريد ديد ريدمبشن","en":"Red Dead Redemption","p":"1","c":"action"},{"ar":"ريد ديد ريدمبشن 2","en":"Red Dead Redemption 2","p":"1","c":"action"},{"ar":"ريمنانت فروم ذا آشز","en":"Remnant From the Ashes","p":"1","c":"action"},{"ar":"ريموذرد","en":"Remothered Broken Porcelain","p":"1","c":"horror"},{"ar":"ريزدنت إيفل 2","en":"Resident Evil 2","p":"1","c":"horror"},{"ar":"ريزدنت إيفل 3","en":"Resident Evil 3","p":"1","c":"horror"},{"ar":"ريزدنت إيفل 4","en":"Resident Evil 4","p":"1","c":"horror"},{"ar":"ريزدنت إيفل 6","en":"Resident evil 6","p":"1-2","c":"horror","raw":"رعب وبقاء وأكشن"},{"ar":"ريزدنت إيفل 7","en":"Resident Evil 7","p":"1","c":"horror"},{"ar":"ريزدنت إيفل فيليج","en":"Resident Evil Village","p":"1","c":"horror"},{"ar":"رايدر ريبابلك","en":"Rider Republic","p":"1","c":"sports"},{"ar":"رايز أوف تومب رايدر","en":"Rise of the Tomb Raider","p":"1","c":"adventure"},{"ar":"روكيت ليج","en":"Rocket League","p":"1-4","c":"sports"},{"ar":"ساكبوي","en":"Sackboy: A Big Adventure","p":"1-4","c":"platform","raw":"منصات ومغامرات"},{"ar":"ساموراي جاك","en":"Samurai Jack Battle Through Time","p":"1","c":"action"},{"ar":"سيكيرو","en":"Sekiro Shadows Die Twice","p":"1","c":"action"},{"ar":"شادو أوف ذا كولوسس","en":"Shadow of the Colossus","p":"1","c":"adventure"},{"ar":"شادو أوف ذا تومب رايدر","en":"Shadow of the Tomb Raider","p":"1","c":"adventure"},{"ar":"شادو واريور 3","en":"Shadow Warrior 3","p":"1","c":"shooter"},{"ar":"شينمو 3","en":"Shenmue III","p":"1","c":"adventure"},{"ar":"سيفو","en":"Sifu","p":"1","c":"action"},{"ar":"سليبنج دوجز","en":"Sleeping Dogs","p":"1","c":"action"},{"ar":"سنايبر إيليت 4","en":"Sniper Elite 4","p":"1","c":"shooter"},{"ar":"سنايبر إيليت 5","en":"Sniper Elite 5","p":"1","c":"shooter"},{"ar":"سنايبر جوست واريور 2","en":"Sniper Ghost Warrior Contracts 2","p":"1","c":"shooter"},{"ar":"سنو رانر","en":"SnowRunner","p":"1","c":"racing","raw":"قيادة"},{"ar":"سونج أوف هورور","en":"Song of Horror","p":"1","c":"horror"},{"ar":"سونيك كولورز ألتيميت","en":"Sonic Colors Ultimate","p":"1","c":"kids"},{"ar":"سونيك فورسز","en":"Sonic Forces","p":"1","c":"kids"},{"ar":"سونيك فرونتيرز","en":"Sonic Frontier","p":"1","c":"platform","raw":"منصات ومغامرات"},{"ar":"سونيك مانيا","en":"Sonic Mania","p":"1-2","c":"kids"},{"ar":"سول كاليبر 6","en":"Soul Calibur VI","p":"1-2","c":"fighting"},{"ar":"سبايدر مان","en":"Spider-Man Marvel","p":"1","c":"action"},{"ar":"سبايدر مان مايلز موراليس","en":"Spider-Man Miles Morales","p":"1","c":"action"},{"ar":"سبونج بوب","en":"SpongeBob SquarePants","p":"1","c":"kids"},{"ar":"سبايرو","en":"Spyro Reignited Trilogy","p":"1","c":"kids","raw":"أطفال مغامرات"},{"ar":"ستار وورز جيدي فولن أوردر","en":"Star Wars Jedi Fallen Order","p":"1","c":"action"},{"ar":"ستراي","en":"Stray","p":"1","c":"adventure"},{"ar":"ستريت فايتر 5","en":"Street Fighter V","p":"1-2","c":"fighting"},{"ar":"طرزان","en":"Tarzan PS1","p":"1","c":"kids"},{"ar":"تيكن 7","en":"Tekken 7","p":"1-2","c":"fighting"},{"ar":"تيرميناتور ريسيستنس","en":"Terminator Resistance","p":"1","c":"shooter"},{"ar":"تتريس إفكت","en":"Tetris Effect","p":"1-2","c":"platform","raw":"ألغاز"},{"ar":"كاليستو بروتوكول","en":"The Callisto Protocol","p":"1","c":"horror"},{"ar":"ذا دارك بيكتشرز هاوس أوف آشز","en":"The Dark Pictures House of Ashes","p":"1-4","c":"horror"},{"ar":"ذا إيفل ويذن 2","en":"The Evil Within 2","p":"1","c":"horror"},{"ar":"ذا كوايري","en":"The Quarry","p":"1-4","c":"horror"},{"ar":"السنافر","en":"The Smurfs Mission Vileaf","p":"1-2","c":"kids"},{"ar":"ذا تيك أوفر","en":"The TakeOver","p":"1-2","c":"action"},{"ar":"ذا ووكينج ديد","en":"The Walking Dead The Final Season","p":"1","c":"adventure","raw":"قصة"},{"ar":"ذا ويتشر 3","en":"The Witcher 3 Wild Hunt","p":"1","c":"rpg"},{"ar":"جوست ريكون","en":"Tom Clancy Ghost Recon","p":"1","c":"shooter"},{"ar":"تومب رايدر","en":"Tomb Raider Definitive Edition","p":"1","c":"adventure"},{"ar":"توب سبين تنس","en":"Top spain tennis","p":"1-4","c":"sports","raw":"رياضة وتنس"},{"ar":"توي ستوري 3","en":"Toy Story 3","p":"1","c":"kids"},{"ar":"ترايلز فيوجن","en":"Trials Fusion","p":"1","c":"racing","raw":"سباق موتسيكلات"},{"ar":"يو إف سي 4","en":"UFC 4","p":"1-2","c":"sports"},{"ar":"أنشارتد 4","en":"Uncharted 4","p":"1","c":"adventure"},{"ar":"أنشارتد كولكشن","en":"Uncharted Collection","p":"1","c":"adventure"},{"ar":"أنشارتد ذا لوست ليجاسي","en":"Uncharted The Lost Legacy","p":"1","c":"adventure"},{"ar":"أنرافيل","en":"Unravel","p":"1","c":"platform","raw":"ألغاز"},{"ar":"أنرافيل 2","en":"Unravel Two","p":"1-2","c":"adventure","raw":"تعاونية"},{"ar":"فالكيري إليسيوم","en":"Valkyrie Elysium","p":"1","c":"rpg"},{"ar":"فامباير","en":"Vampyr","p":"1","c":"rpg"},{"ar":"واتش دوجز 2","en":"Watch Dogs 2","p":"1","c":"action"},{"ar":"واتش دوجز ليجن","en":"Watch Dogs Legion","p":"1","c":"action"},{"ar":"وو لونج","en":"Wo Long Fallen Dynasty","p":"1","c":"action"},{"ar":"وولفنشتاين 2","en":"Wolfenstein II The New Colossus","p":"1","c":"shooter"},{"ar":"وولفنشتاين يونجبولد","en":"Wolfenstein Youngblood","p":"1","c":"shooter"},{"ar":"دبليو آر سي 10","en":"WRC 10","p":"1","c":"racing"},{"ar":"دبليو دبليو إي 2K18","en":"WWE 2K18","p":"1-4","c":"fighting","raw":"مصارعة"},{"ar":"دبليو دبليو إي 2K20","en":"WWE 2K20","p":"1-4","c":"fighting","raw":"مصارعة"},{"ar":"دبليو دبليو إي 2K22","en":"WWE 2K22","p":"1-4","c":"fighting","raw":"مصارعة"},{"ar":"دبليو دبليو إي 2K23","en":"WWE 2K23","p":"1-4","c":"fighting","raw":"مصارعة"},{"ar":"دبليو دبليو إي 2K24","en":"WWE 2K24","p":"1-4","c":"fighting","raw":"مصارعة"},{"ar":"دبليو دبليو إي 2K25","en":"WWE 2K25","p":"1-4","c":"fighting","raw":"مصارعة"},{"ar":"دبليو دبليو إي سماك داون","en":"WWE SmackDown","p":"1-4","c":"fighting","raw":"مصارعة"},{"ar":"زينون ريسر","en":"Xenon Racer","p":"1-2","c":"racing"}];
@@ -515,12 +749,6 @@ window.TBOrder = (function () {
     if (g.p === '1') return LANG === 'en' ? '1 player' : 'لاعب واحد';
     return g.p + (LANG === 'en' ? ' players' : ' لاعبين');
   }
-  function arCount(n) {
-    if (n === 1) return 'لعبة واحدة';
-    if (n === 2) return 'لعبتين';
-    if (n >= 3 && n <= 10) return n + ' ألعاب';
-    return n + ' لعبة';
-  }
 
   function renderFilters() {
     var cc = $('cats');
@@ -528,7 +756,7 @@ window.TBOrder = (function () {
     var all = document.createElement('button');
     all.type = 'button';
     all.className = cat === 'all' ? 'is-on' : '';
-    all.innerHTML = (LANG === 'en' ? 'All' : 'الكل') + ' <small>' + GAMES.length + '</small>';
+    all.textContent = LANG === 'en' ? 'All' : 'الكل';
     all.onclick = function () { cat = 'all'; shown = PAGE; renderFilters(); renderGrid(); };
     cc.appendChild(all);
     CATS.forEach(function (c) {
@@ -537,7 +765,7 @@ window.TBOrder = (function () {
       var b = document.createElement('button');
       b.type = 'button';
       b.className = (cat === c.id ? 'is-on' : '') + (n === 0 ? ' is-empty' : '');
-      b.innerHTML = (LANG === 'en' ? c.en : c.ar) + ' <small>' + n + '</small>';
+      b.textContent = LANG === 'en' ? c.en : c.ar;
       b.onclick = function () { cat = c.id; shown = PAGE; renderFilters(); renderGrid(); };
       cc.appendChild(b);
     });
@@ -592,15 +820,11 @@ window.TBOrder = (function () {
     }
 
     more.hidden = list.length <= shown;
-    more.textContent = (LANG === 'en' ? 'Show more' : 'عرض المزيد') + ' (' + Math.max(0, list.length - shown) + ')';
-
-    var cnt = $('count'), n = list.length, vis = Math.min(shown, n);
-    if (LANG === 'en') cnt.textContent = n ? ('Showing ' + vis + ' of ' + n + (n === 1 ? ' game' : ' games')) : 'No games match';
-    else cnt.textContent = n ? (vis < n ? ('بيتعرض ' + vis + ' من ' + arCount(n)) : arCount(n)) : 'مفيش نتائج';
+    more.textContent = LANG === 'en' ? 'Show more' : 'عرض المزيد';
 
     $('intro').textContent = LANG === 'en'
-      ? GAMES.length + ' games at Turboo. Search by Arabic or English name, or filter by category and number of players.'
-      : arCount(GAMES.length) + ' في تيربو. ابحث باسم اللعبة بالعربي أو الإنجليزي، أو فلتر بالتصنيف وعدد اللاعبين.';
+      ? 'PS4 hacking games at Turboo. Search by Arabic or English name, or filter by category and number of players.'
+      : 'ألعاب تهكير PS4 في تيربو. ابحث باسم اللعبة بالعربي أو الإنجليزي، أو فلتر بالتصنيف وعدد اللاعبين.';
     var inp = $('q');
     inp.placeholder = LANG === 'en' ? 'Search by game name in Arabic or English' : 'ابحث باسم اللعبة بالعربي أو الإنجليزي';
     inp.setAttribute('aria-label', LANG === 'en' ? 'Search by game name' : 'ابحث باسم اللعبة');
