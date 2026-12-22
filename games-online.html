@@ -156,11 +156,11 @@ body { background: #0a1430; }
 .tb-btn:disabled{background:#26324d;color:#8aa0c8;box-shadow:none;cursor:not-allowed;transform:none}
 
 .tb{overflow:visible}
-.tb-nav{position:sticky;top:0;z-index:30;display:flex;flex-wrap:wrap;align-items:center;justify-content:center;gap:8px;padding:10px 12px;background:rgba(7,17,42,.94);border-bottom:1px solid rgba(30,143,255,.35);backdrop-filter:blur(8px)}
-.tb-nav a,.tb-lang{display:inline-flex;align-items:center;justify-content:center;min-height:42px;padding:0 16px;border-radius:999px;border:1px solid rgba(30,143,255,.5);background:transparent;color:#cfe0ff;text-decoration:none;font:inherit;font-weight:700;font-size:15px;font-family:'Changa','Tajawal',sans-serif;cursor:pointer;transition:background .2s,color .2s}
-.tb-nav a:hover,.tb-lang:hover{background:rgba(30,143,255,.25)}
-.tb-nav a.is-on{background:var(--b);color:#fff;border-color:var(--b);box-shadow:0 0 18px rgba(30,143,255,.55)}
-.tb-lang{border-color:rgba(255,198,26,.6);color:var(--g);min-width:96px}
+.tb-nav{position:sticky;top:0;z-index:30;display:flex;flex-wrap:wrap;align-items:center;justify-content:center;gap:8px;padding:10px 12px;background:linear-gradient(135deg,#ffc61a,#f0a41a);border-bottom:1px solid rgba(7,20,46,.35);backdrop-filter:blur(8px)}
+.tb-nav a,.tb-lang{display:inline-flex;align-items:center;justify-content:center;min-height:42px;padding:0 16px;border-radius:999px;border:1px solid rgba(7,20,46,.38);background:transparent;color:#0a1430;text-decoration:none;font:inherit;font-weight:700;font-size:15px;font-family:'Changa','Tajawal',sans-serif;cursor:pointer;transition:background .2s,color .2s}
+.tb-nav a:hover,.tb-lang:hover{background:rgba(7,20,46,.12)}
+.lbl-short{display:none}.tb-burger{display:none}#fix,#games,#track{scroll-margin-top:88px}.tb-about{max-width:660px;margin:0 auto 18px;color:#c4d4f2;font-size:15px;line-height:1.75;text-align:center}.tb-about p{margin:0 0 10px}.tb-about strong{color:#eaf2ff;font-size:16px}.tb-lang{padding:0 12px}.tb-lang .fl{display:inline-flex;line-height:0;border-radius:3px;overflow:hidden;box-shadow:0 0 0 1px rgba(7,20,46,.5)}.tb-lang .fl-sa{display:none}.tb-lang.is-en .fl-uk{display:none}.tb-lang.is-en .fl-sa{display:inline-flex}.tb-nav a.is-on{background:#0a1430;color:#ffd451;border-color:#0a1430;box-shadow:0 6px 16px rgba(7,20,46,.35)}
+.tb-lang{border-color:rgba(7,20,46,.45);color:#0a1430;min-width:0}
 .tb-card{text-decoration:none}
 .tb-link{color:var(--g);font-weight:700;text-decoration:none;min-height:44px;display:inline-flex;align-items:center;justify-content:center;padding:0 10px}
 @media (max-width:520px){.tb-nav a,.tb-lang{min-height:40px;padding:0 12px;font-size:14px}}
@@ -217,14 +217,14 @@ html[dir="ltr"] .tb-gcard b,html[dir="ltr"] .tb-gcard .tb-gen{text-align:left}
   .tb-gintro{font-size:14px}
 }
 
-@media (max-width:640px){.tb-nav{flex-wrap:nowrap;overflow-x:auto;justify-content:flex-start;padding:8px 14px;scrollbar-width:none;-webkit-overflow-scrolling:touch}.tb-nav::-webkit-scrollbar{display:none}.tb-nav a,.tb-lang{flex:none}html[dir="rtl"] .tb-nav{-webkit-mask-image:linear-gradient(to left,#000 0,#000 calc(100% - 28px),transparent 100%);mask-image:linear-gradient(to left,#000 0,#000 calc(100% - 28px),transparent 100%)}html[dir="ltr"] .tb-nav{-webkit-mask-image:linear-gradient(to right,#000 0,#000 calc(100% - 28px),transparent 100%);mask-image:linear-gradient(to right,#000 0,#000 calc(100% - 28px),transparent 100%)}}
+@media (max-width:640px){.tb-burger{display:inline-flex;align-items:center;justify-content:space-between;gap:12px;width:100%;min-height:44px;padding:0 14px;border-radius:12px;border:1px solid rgba(7,20,46,.45);background:rgba(7,20,46,.07);color:#0a1430;font:inherit;font-weight:800;font-size:15px;font-family:'Changa','Tajawal',sans-serif;cursor:pointer}.tb-burger .tb-burger-ic{font-size:18px;line-height:1}.tb-nav{flex-direction:column;align-items:stretch;gap:6px;padding:7px 8px}.tb-nav>a,.tb-nav>.tb-drop,.tb-nav>.tb-lang{display:none}.tb-nav.is-open>a,.tb-nav.is-open>.tb-lang{display:inline-flex;width:100%;justify-content:flex-start;min-height:44px;border-radius:12px;padding:0 14px;font-size:15px;border-color:rgba(7,20,46,.3)}.tb-nav.is-open>.tb-drop{display:block}.tb-nav.is-open>.tb-drop .tb-dropbtn{display:none}.tb-nav.is-open .tb-dropmenu,.tb-nav.is-open .tb-dropmenu[hidden]{position:static!important;left:auto!important;right:auto!important;top:auto!important;width:auto!important;display:flex!important;min-width:0;padding:0;gap:2px;border:0;background:transparent;box-shadow:none}.tb-nav.is-open .tb-dropmenu a,.tb-nav.is-open .tb-dropmenu span{min-height:42px;border-radius:10px;padding:0 14px;color:#0a1430;background:rgba(7,20,46,.06)}.tb-nav.is-open .tb-dropmenu .tb-soon{background:rgba(7,20,46,.04);border:1px dashed rgba(7,20,46,.22);color:#3a4a66}.tb-nav.is-open .tb-dropmenu .tb-soon small{background:#0a1430;color:#ffd451;border:0}.lbl-full{display:inline}.lbl-short{display:none}.tb-nav:not(.is-open)+.tb-dropmenu{display:none!important}.tb-nav.is-open+.tb-dropmenu,.tb-nav.is-open+.tb-dropmenu[hidden]{position:static!important;left:auto!important;right:auto!important;top:auto!important;width:auto!important;display:flex!important;min-width:0;margin:0 8px 8px;padding:0;gap:2px;border:0;background:transparent;box-shadow:none}.tb-nav.is-open+.tb-dropmenu a,.tb-nav.is-open+.tb-dropmenu span{min-height:42px;border-radius:10px;padding:0 14px;color:#0a1430;background:rgba(7,20,46,.06)}.tb-nav.is-open+.tb-dropmenu .tb-soon{background:rgba(7,20,46,.04);border:1px dashed rgba(7,20,46,.22);color:#3a4a66}.tb-nav.is-open+.tb-dropmenu .tb-soon small{background:#0a1430;color:#ffd451;border:0}}
 
 /* ---- nav drop-down ---- */
 .tb-drop{display:flex;flex:none;position:relative}
-.tb-dropbtn{display:inline-flex;align-items:center;gap:6px;min-height:42px;padding:0 16px;border-radius:999px;border:1px solid rgba(30,143,255,.5);background:transparent;color:#cfe0ff;font:inherit;font-weight:700;font-size:15px;font-family:'Changa','Tajawal',sans-serif;cursor:pointer;transition:background .2s,color .2s,border-color .2s}
-.tb-dropbtn:hover{background:rgba(30,143,255,.25)}
-.tb-dropbtn.is-on{background:var(--b);color:#fff;border-color:var(--b);box-shadow:0 0 18px rgba(30,143,255,.55)}
-.tb-dropbtn.is-open{border-color:var(--g)}
+.tb-dropbtn{display:inline-flex;align-items:center;gap:6px;min-height:42px;padding:0 16px;border-radius:999px;border:1px solid rgba(7,20,46,.38);background:transparent;color:#0a1430;font:inherit;font-weight:700;font-size:15px;font-family:'Changa','Tajawal',sans-serif;cursor:pointer;transition:background .2s,color .2s,border-color .2s}
+.tb-dropbtn:hover{background:rgba(7,20,46,.12)}
+.tb-dropbtn.is-on{background:#0a1430;color:#ffd451;border-color:#0a1430;box-shadow:0 6px 16px rgba(7,20,46,.35)}
+.tb-dropbtn.is-open{border-color:#0a1430;background:rgba(7,20,46,.14)}
 .tb-dropbtn .tb-caret{font-size:11px;opacity:.85;transform:translateY(1px)}
 .tb-dropmenu{position:fixed;z-index:60;display:flex;flex-direction:column;gap:4px;padding:8px;border-radius:14px;border:1px solid rgba(30,143,255,.55);background:rgba(7,17,42,.98);box-shadow:0 18px 44px rgba(0,0,0,.6);min-width:220px}
 .tb-dropmenu[hidden]{display:none!important}
@@ -298,20 +298,22 @@ html.tbo-on .tb{padding-bottom:calc(40px + var(--tbo-h,86px))}
 <div class="tb" id="top">
   <div class="tb-bg" id="bg" aria-hidden="true"></div>
   <nav class="tb-nav" aria-label="قائمة الموقع">
+    <button type="button" class="tb-burger" id="burgerBtn" aria-expanded="false" aria-controls="dropMenu" aria-label="القائمة"><span>القائمة</span><span class="tb-burger-ic" aria-hidden="true">☰</span></button>
     <a href="index.html">الرئيسية</a>
-    <a href="services.html">الخدمات</a>
+    
     <div class="tb-drop"><button type="button" class="tb-dropbtn is-on" id="dropBtn" aria-expanded="false" aria-haspopup="true" aria-controls="dropMenu">الألعاب <span class="tb-caret" aria-hidden="true">▾</span></button></div>
-    <a href="products.html">الأجهزة والألعاب</a>
-    <a href="orders.html">طلب شراء أو حجز</a>
+    <a href="devices.html">الأجهزة والإكسسوارات</a>
+    <a href="orders.html">طلبات</a>
     <a href="contact.html">تواصل معنا</a>
-    <button type="button" class="tb-lang" id="langBtn" aria-label="Switch to English">English</button>
-  </nav>
+    <button type="button" class="tb-lang" id="langBtn" aria-label="Switch to English"><span class="fl fl-uk" aria-hidden="true"><svg viewBox="0 0 60 36" width="26" height="16"><rect width="60" height="36" fill="#012169"/><path d="M0 0 60 36M60 0 0 36" stroke="#fff" stroke-width="12"/><path d="M0 0 60 36M60 0 0 36" stroke="#c8102e" stroke-width="4"/><path d="M30 0V36M0 18H60" stroke="#fff" stroke-width="14"/><path d="M30 0V36M0 18H60" stroke="#c8102e" stroke-width="8"/></svg></span><span class="fl fl-sa" aria-hidden="true"><svg viewBox="0 0 60 36" width="26" height="16"><rect width="60" height="36" fill="#006c35"/><g fill="none" stroke="#fff" stroke-width="2.1" stroke-linecap="round"><path d="M15 15c2.6-3.6 5.2 3.6 7.8 0s5.2 3.6 7.8 0 5.2 3.6 7.8 0 4 2.6 5.4 1"/><path d="M18 10.2c1.8-2.4 3.6 2.4 5.4 0"/><path d="M34 21c1.8-2.2 3.6 2.2 5.4 0"/></g><g fill="#fff"><rect x="10" y="26.4" width="38" height="2.3" rx="1.15"/><path d="M48 24.8l5.2 2.75L48 30.3z"/><rect x="6.4" y="25.2" width="2.6" height="4.6" rx="1.1"/></g></svg></span></button>
   <div class="tb-dropmenu" id="dropMenu" hidden>
     <a href="games.html">ألعاب تهكير PS4</a>
     <span class="tb-soon" aria-disabled="true">ألعاب تهكير PS5 <small>قريبًا</small></span>
     <a href="games-online.html" class="is-on">ألعاب أونلاين</a>
     <span class="tb-soon" aria-disabled="true">ألعاب أوفلاين <small>قريبًا</small></span>
-  </div>
+    </div>
+  </nav>
+
   <section class="tb-sec">
     <h2>ألعاب أونلاين</h2>
     <div class="tb-gwrap">
@@ -328,10 +330,12 @@ html.tbo-on .tb{padding-bottom:calc(40px + var(--tbo-h,86px))}
       <div class="tb-grid tb-ggrid" id="grid"></div>
       <p class="tb-gempty" id="empty" hidden></p>
       <button type="button" class="tb-btn tb-gmore" id="more" hidden></button>
-      <p class="tb-note">الأسعار والمتاح بيتأكدوا على الواتساب وقت الطلب. <a class="tb-link" href="orders.html">اطلب من هنا ▸</a></p>
+      <p class="tb-note">الأسعار والمتاح بيتأكدوا على الواتساب وقت الطلب. <a class="tb-link" href="orders.html#games">اطلب من هنا ▸</a></p>
     </div>
   </section>
   <footer class="tb-foot">
+    <a href="products.html">منتجاتنا</a>
+    <a href="contact.html">تواصل معنا</a>
     <a href="https://www.facebook.com/TURBOO30" target="_blank" rel="noopener">صفحتنا على فيسبوك</a>
     <small>أسماء الألعاب علامات تجارية لأصحابها.</small>
   </footer>
@@ -697,7 +701,7 @@ window.TBOrder = (function () {
    ============================================================ */
 (function () {
   var WHATSAPP = '201017757803';
-  var DICT = {"الرئيسية": "Home", "الخدمات": "Services", "الألعاب": "Games", "الأجهزة والألعاب": "Consoles & Games", "طلب شراء أو حجز": "Order or Book", "تواصل معنا": "Contact us", "صفحتنا على فيسبوك": "Our Facebook page", "أسماء الألعاب علامات تجارية لأصحابها.": "Game names are trademarks of their owners.", "الأسعار والمتاح بيتأكدوا على الواتساب وقت الطلب.": "Prices and availability are confirmed on WhatsApp when you order.", "اطلب من هنا ▸": "Order here ▸", "عدد اللاعبين": "Number of players", "ألعاب تهكير PS4": "PS4 hacking games", "ألعاب أونلاين": "Online games", "الجهاز": "Console", "كل الأجهزة": "Any console", "الاتنين": "Both", "ألعاب تهكير PS5": "PS5 hacking games", "ألعاب أوفلاين": "Offline games", "قريبًا": "Soon", "قائمة الموقع": "Site menu"};
+  var DICT = {"الرئيسية": "Home", "الخدمات": "Services", "الألعاب": "Games", "الأجهزة والألعاب": "Consoles & Games", "الأجهزة والإكسسوارات": "Devices & Accessories", "أجهزة": "Devices", "طلبات": "Orders", "من نحن": "About us", "القائمة": "Menu", "منتجاتنا": "Our Products", "منتجاتنا ▸": "Our Products ▸", "طلب شراء أو حجز": "Order or Book", "تواصل معنا": "Contact us", "صفحتنا على فيسبوك": "Our Facebook page", "أسماء الألعاب علامات تجارية لأصحابها.": "Game names are trademarks of their owners.", "الأسعار والمتاح بيتأكدوا على الواتساب وقت الطلب.": "Prices and availability are confirmed on WhatsApp when you order.", "اطلب من هنا ▸": "Order here ▸", "عدد اللاعبين": "Number of players", "ألعاب تهكير PS4": "PS4 hacking games", "ألعاب أونلاين": "Online games", "الجهاز": "Console", "كل الأجهزة": "Any console", "الاتنين": "Both", "ألعاب تهكير PS5": "PS5 hacking games", "ألعاب أوفلاين": "Offline games", "قريبًا": "Soon", "قائمة الموقع": "Site menu"};
   var CATS = [{"id": "action", "ar": "أكشن", "en": "Action", "hue": "blue"}, {"id": "shooter", "ar": "تصويب", "en": "Shooter", "hue": "red"}, {"id": "adventure", "ar": "مغامرات", "en": "Adventure", "hue": "green"}, {"id": "horror", "ar": "رعب", "en": "Horror", "hue": "red"}, {"id": "sports", "ar": "رياضة", "en": "Sports", "hue": "green"}, {"id": "racing", "ar": "سباق", "en": "Racing", "hue": "gold"}, {"id": "fighting", "ar": "قتال", "en": "Fighting", "hue": "red"}, {"id": "rpg", "ar": "RPG", "en": "RPG", "hue": "gold"}, {"id": "kids", "ar": "أطفال وعائلة", "en": "Kids & Family", "hue": "blue"}, {"id": "platform", "ar": "منصات وألغاز", "en": "Platformer & Puzzle", "hue": "green"}, {"id": "hack", "ar": "ألعاب تهكير", "en": "Hacking games", "hue": "gold"}];
   var RAW_EN = {"أطفال / عائلية":"Kids · Family","أطفال / عالم مفتوح":"Kids · Open world","أطفال / مغامرات":"Kids · Adventure","سباق أطفال":"Kids racing","تعاونية":"Co-op","قصة":"Story","تجسس":"Stealth","مصارعة":"Wrestling"};
   var GAMES = [{"ar":"جيمس بوند 007","en":"007 First Light","p":"1","c":"action","dev":"PS5"},{"ar":"مخرج مشترك","en":"A Way Out","p":"2","c":"adventure","raw":"تعاونية","dev":"PS4"},{"ar":"أساسنز كريد ميراج","en":"Assassin's Creed Mirage","p":"1","c":"action","dev":"PS4 & PS5"},{"ar":"أساسنز كريد أوريجنز","en":"Assassin's Creed Origins","p":"1","c":"action","dev":"PS4"},{"ar":"أساسنز كريد فالهالا","en":"Assassin's Creed Valhalla","p":"1","c":"action","dev":"PS4 & PS5"},{"ar":"باتمان أركام نايت","en":"Batman: Arkham Knight","p":"1","c":"action","dev":"PS4"},{"ar":"باتلفيلد 1","en":"Battlefield 1","p":"1","c":"shooter","dev":"PS4"},{"ar":"باتلفيلد 5","en":"Battlefield V","p":"1","c":"shooter","dev":"PS4"},{"ar":"بن تن","en":"Ben 10","p":"1","c":"kids","raw":"أطفال / عائلية","dev":"PS4"},{"ar":"بلاك ميث: ووكونج","en":"Black Myth: Wukong","p":"1","c":"rpg","dev":"PS5"},{"ar":"براولهالا","en":"Brawlhalla","p":"1-4","c":"kids","raw":"أطفال / عائلية","dev":"PS4 & PS5"},{"ar":"كول أوف ديوتي بلاك أوبس 3","en":"Call of Duty: Black Ops 3","p":"1-4","c":"shooter","dev":"PS4"},{"ar":"كول أوف ديوتي بلاك أوبس 4","en":"Call of Duty: Black Ops 4","p":"1-4","c":"shooter","dev":"PS4"},{"ar":"كارز 3","en":"Cars 3","p":"1-4","c":"kids","raw":"سباق أطفال","dev":"PS4"},{"ar":"كراش بانديكوت ثلاثية","en":"Crash Bandicoot N. Sane Trilogy","p":"1","c":"adventure","dev":"PS4"},{"ar":"كراش تيم ريسنج","en":"Crash Team Racing Nitro-Fueled","p":"1-4","c":"racing","dev":"PS4"},{"ar":"دايز جون","en":"Days Gone","p":"1","c":"action","dev":"PS4"},{"ar":"ديترويت بيكوم هيومن","en":"Detroit: Become Human","p":"1","c":"adventure","raw":"قصة","dev":"PS4"},{"ar":"إي أي سبورتس FC 27","en":"EA SPORTS FC 27","p":"1-4","c":"sports","dev":"PS5"},{"ar":"ايفوتبول","en":"Efootball","p":"1-4","c":"sports","dev":"PS4"},{"ar":"إيلدن رينج","en":"Elden Ring","p":"1","c":"rpg","dev":"PS4 & PS5"},{"ar":"فار كراي 5","en":"Far Cry 5","p":"1","c":"action","dev":"PS4"},{"ar":"فار كراي 6","en":"Far Cry 6","p":"1","c":"action","dev":"PS4 & PS5"},{"ar":"جانج بيستس","en":"Gang Beasts","p":"1-4","c":"kids","raw":"أطفال / عائلية","dev":"PS4"},{"ar":"جوست أوف تسوشيما","en":"Ghost of Tsushima","p":"1","c":"action","dev":"PS4 & PS5"},{"ar":"جوست أوف يوتيه","en":"Ghost of Yōtei","p":"1","c":"action","dev":"PS5"},{"ar":"جود أوف وور","en":"God of War","p":"1","c":"action","dev":"PS4"},{"ar":"جود أوف وور راجناروك","en":"God of War Ragnarök","p":"1","c":"action","dev":"PS4 & PS5"},{"ar":"سون اوف سبارتا","en":"God of War Sons of Sparta","p":"1-2","c":"adventure","raw":"تعاونية","dev":"PS5"},{"ar":"جود أوف وور: جوست أوف سبارتا","en":"God of War: Ghost of Sparta","p":"1-2","c":"action","dev":"PS5"},{"ar":"جراند ثفت أوتو 5","en":"Grand Theft Auto V","p":"1","c":"action","dev":"PS4 & PS5"},{"ar":"جراند ثفت أوتو VI","en":"Grand Theft Auto VI","p":"1","c":"action","dev":"PS5"},{"ar":"هيتمان 2","en":"Hitman 2","p":"1","c":"action","raw":"تجسس","dev":"PS4"},{"ar":"هوجورتس ليجاسي","en":"Hogwarts Legacy","p":"1","c":"rpg","dev":"PS4 & PS5"},{"ar":"هولو نايت: سيلكسونج","en":"Hollow Knight: Silksong","p":"1","c":"adventure","dev":"PS5"},{"ar":"هورايزن فوربيدن ويست","en":"Horizon Forbidden West","p":"1","c":"adventure","dev":"PS4 & PS5"},{"ar":"هورايزن زيرو داون","en":"Horizon Zero Dawn","p":"1","c":"adventure","dev":"PS4"},{"ar":"إنجستس 2","en":"Injustice 2 Legendary Edition","p":"1-2","c":"fighting","dev":"PS4"},{"ar":"إت تيكس تو","en":"It Takes Two","p":"2","c":"adventure","raw":"تعاونية","dev":"PS4 & PS5"},{"ar":"جاست كوز 3","en":"Just Cause 3","p":"1","c":"action","dev":"PS4"},{"ar":"جاست كوز 4","en":"Just Cause 4","p":"1","c":"action","dev":"PS4"},{"ar":"ناك 2","en":"Knack 2","p":"1-2","c":"kids","raw":"أطفال / عائلية","dev":"PS4"},{"ar":"ليجو مارفل سوبر هيروز 2","en":"LEGO Marvel Super Heroes 2","p":"1-2","c":"kids","raw":"أطفال / عائلية","dev":"PS4"},{"ar":"ليجو موفي 2","en":"LEGO Movie 2 Videogame","p":"1-2","c":"kids","raw":"أطفال / عائلية","dev":"PS4"},{"ar":"ليجو نينجاجو","en":"LEGO Ninjago","p":"1-2","c":"kids","raw":"أطفال / عائلية","dev":"PS4"},{"ar":"ليجو ستار وورز","en":"LEGO Star Wars","p":"1-2","c":"kids","raw":"أطفال / عائلية","dev":"PS4"},{"ar":"لوردز أوف ذا فولن","en":"Lords of the Fallen","p":"1","c":"rpg","dev":"PS4 & PS5"},{"ar":"مافيا 3","en":"Mafia III","p":"1","c":"action","dev":"PS4"},{"ar":"مارفل سبايدر مان","en":"Marvel's Spider-Man","p":"1","c":"action","dev":"PS4"},{"ar":"مارفل سبايدر مان 2","en":"Marvel's Spider-Man 2","p":"1","c":"action","dev":"PS5"},{"ar":"مارفل سبايدر مان: مايلز موراليس","en":"Marvel's Spider-Man: Miles Morales","p":"1","c":"action","dev":"PS4 & PS5"},{"ar":"ميتال جير سوليد زيرو","en":"Metal Gear solid zero","p":"1","c":"action","dev":"PS4"},{"ar":"ماين كرافت","en":"Minecraft","p":"1-4","c":"kids","raw":"أطفال / عالم مفتوح","dev":"PS4 & PS5"},{"ar":"مورتال كومبات 1","en":"Mortal Kombat 1","p":"1-2","c":"fighting","dev":"PS5"},{"ar":"مورتال كومبات 11","en":"Mortal Kombat 11","p":"1-2","c":"fighting","dev":"PS4 & PS5"},{"ar":"ناروتو ستورم 4","en":"Naruto Ultimate Ninja Storm 4","p":"1-2","c":"fighting","dev":"PS4"},{"ar":"نيد فور سبيد هيت","en":"Need for Speed Heat","p":"1","c":"racing","dev":"PS4"},{"ar":"نيد فور سبيد باي باك","en":"Need for Speed Payback","p":"1","c":"racing","dev":"PS4"},{"ar":"نيد فور سبيد أنباوند","en":"Need for Speed Unbound","p":"1","c":"racing","dev":"PS5"},{"ar":"نيو سوبر لاكيز تيل","en":"New Super Lucky's Tale","p":"1","c":"kids","raw":"أطفال / مغامرات","dev":"PS4"},{"ar":"أوف رود ريسنج","en":"Offroad Racing","p":"1-2","c":"racing","dev":"PS4"},{"ar":"أوتلاست","en":"Outlast","p":"1","c":"horror","dev":"PS4"},{"ar":"أوتلاست 2","en":"Outlast 2","p":"1","c":"horror","dev":"PS4"},{"ar":"أوفر كوكد","en":"Overcooked","p":"1-4","c":"kids","raw":"أطفال / عائلية","dev":"PS4"},{"ar":"أوفر كوكد 2","en":"Overcooked 2","p":"1-4","c":"kids","raw":"أطفال / عائلية","dev":"PS4"},{"ar":"راتشيت آند كلانك","en":"Ratchet & Clank","p":"1","c":"kids","raw":"أطفال / عائلية","dev":"PS4"},{"ar":"رايمان ليجندز","en":"Rayman Legends","p":"1-4","c":"kids","raw":"أطفال / عائلية","dev":"PS4"},{"ar":"ريانيمال","en":"REANIMAL","p":"2","c":"horror","dev":"PS5"},{"ar":"ريد ديد ريدمبشن 2","en":"Red Dead Redemption 2","p":"1","c":"action","dev":"PS4"},{"ar":"ريزدنت إيفل 2","en":"Resident Evil 2","p":"1","c":"horror","dev":"PS4"},{"ar":"ريزدنت إيفل 3","en":"Resident Evil 3","p":"1","c":"horror","dev":"PS4"},{"ar":"ريزدنت إيفل 4","en":"Resident Evil 4","p":"1","c":"horror","dev":"PS4 & PS5"},{"ar":"ريزدنت إيفل: ريكوييم","en":"Resident Evil Requiem (Resident Evil 9)","p":"1","c":"horror","dev":"PS5"},{"ar":"ريزدنت إيفل فيليج","en":"Resident Evil Village","p":"1","c":"horror","dev":"PS4 & PS5"},{"ar":"رايدرز ريبابليك","en":"Riders Republic","p":"1","c":"sports","dev":"PS4 & PS5"},{"ar":"روكيت ليج","en":"Rocket League","p":"1-4","c":"sports","dev":"PS4 & PS5"},{"ar":"شادو أوف ذا تومب رايدر","en":"Shadow of the Tomb Raider","p":"1","c":"adventure","dev":"PS4"},{"ar":"سيفو","en":"Sifu","p":"1","c":"action","dev":"PS4 & PS5"},{"ar":"سنايبر إيليت 4","en":"Sniper Elite 4","p":"1","c":"shooter","dev":"PS4"},{"ar":"سونيك فورسز","en":"Sonic Forces","p":"1","c":"kids","raw":"أطفال / عائلية","dev":"PS4"},{"ar":"سبليت فيكشن","en":"Split Fiction","p":"2","c":"adventure","raw":"تعاونية","dev":"PS5"},{"ar":"سبايرو ريجينيتد تريلوجي","en":"Spyro Reignited Trilogy","p":"1","c":"adventure","dev":"PS4"},{"ar":"ستراي","en":"Stray","p":"1","c":"adventure","dev":"PS4 & PS5"},{"ar":"تيكن 7","en":"Tekken 7","p":"1-2","c":"fighting","dev":"PS4"},{"ar":"تيكن 8","en":"Tekken 8","p":"1-2","c":"fighting","dev":"PS5"},{"ar":"ذا لاست أوف أس 1","en":"The Last of Us Part I","p":"1","c":"adventure","raw":"قصة","dev":"PS5"},{"ar":"ذا لاست أوف أس 2","en":"The Last of Us Part II","p":"1","c":"adventure","raw":"قصة","dev":"PS4"},{"ar":"ذا ويتشر 3","en":"The Witcher 3: Wild Hunt","p":"1","c":"rpg","dev":"PS4 & PS5"},{"ar":"تومب رايدر","en":"Tomb Raider: Definitive Edition","p":"1","c":"adventure","dev":"PS4"},{"ar":"توب سبين 2K25","en":"TopSpin 2K25","p":"1-4","c":"sports","dev":"PS5"},{"ar":"توي ستوري 3","en":"Toy Story 3","p":"1","c":"kids","dev":"PS4"},{"ar":"يو إف سي 5","en":"UFC 5","p":"1-2","c":"fighting","dev":"PS5"},{"ar":"أنشارتد 4","en":"Uncharted 4: A Thief's End","p":"1","c":"adventure","dev":"PS4"},{"ar":"أنشارتد: ذا لوست ليجاسي","en":"Uncharted: The Lost Legacy","p":"1","c":"adventure","dev":"PS4"},{"ar":"أنرافيل 2","en":"Unravel Two","p":"2","c":"adventure","raw":"تعاونية","dev":"PS4"},{"ar":"واتش دوجز 2","en":"Watch Dogs 2","p":"1","c":"action","dev":"PS4"},{"ar":"واتش دوجز ليجن","en":"Watch Dogs: Legion","p":"1","c":"action","dev":"PS4 & PS5"},{"ar":"دبليو دبليو إي 2K26","en":"WWE 2K26","p":"1-4","c":"fighting","raw":"مصارعة","dev":"PS5"},{"ar":"زينون ريسر","en":"Xenon Racer","p":"1-2","c":"racing","dev":"PS4"}];
@@ -989,7 +993,7 @@ window.TBOrder = (function () {
     if (LANG === 'en' && tEn) document.title = tEn;
     else if (LANG === 'ar' && tAr) document.title = tAr;
     var lb = $('langBtn');
-    if (lb) { lb.textContent = (LANG === 'en') ? 'عربي' : 'English'; lb.setAttribute('aria-label', (LANG === 'en') ? 'Switch to Arabic' : 'Switch to English'); }
+    if (lb) { lb.classList.toggle('is-en', LANG === 'en'); lb.setAttribute('aria-label', (LANG === 'en') ? 'Switch to Arabic' : 'Switch to English'); lb.setAttribute('title', (LANG === 'en') ? 'التبديل إلى العربية' : 'Switch to English'); }
     renderFilters();
     renderGrid();
     if (window.TBOrder) TBOrder.setLang(LANG);
@@ -999,6 +1003,26 @@ window.TBOrder = (function () {
   applyLang();
   $('langBtn').onclick = function () { LANG = (LANG === 'en') ? 'ar' : 'en'; applyLang(); };
 })();
+
+  /* mobile nav toggle */
+  (function () {
+    var nav = document.querySelector('.tb-nav'), btn = document.getElementById('burgerBtn');
+    if (!nav || !btn) return;
+    function close() { nav.classList.remove('is-open'); btn.setAttribute('aria-expanded', 'false'); }
+    btn.addEventListener('click', function (e) {
+      e.preventDefault(); e.stopPropagation();
+      var open = !nav.classList.contains('is-open');
+      nav.classList.toggle('is-open', open);
+      btn.setAttribute('aria-expanded', open ? 'true' : 'false');
+    });
+    nav.addEventListener('click', function (e) {
+      var a = e.target.closest ? e.target.closest('a') : null;
+      if (a && window.matchMedia('(max-width:640px)').matches) close();
+    });
+    document.addEventListener('click', function (e) { if (!nav.contains(e.target)) close(); });
+    document.addEventListener('keydown', function (e) { if (e.key === 'Escape') close(); });
+    window.addEventListener('resize', function () { if (!window.matchMedia('(max-width:640px)').matches) close(); });
+  })();
 </script>
 <noscript><p style="text-align:center;color:#b8cdf0;padding:20px">البحث والفلاتر محتاجين JavaScript. <a href="https://wa.me/201017757803" style="color:#ffc61a">اسأل على واتساب</a></p></noscript>
 </body>
